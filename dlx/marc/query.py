@@ -765,6 +765,8 @@ class Raw():
 
 class TagOnly():
     """Tag and value condition"""
+    def compile(self):
+        return self.condition.compile()
     
     def __init__(self, tag, value, *, record_type=None, modifier=None):
         if record_type:
@@ -806,8 +808,6 @@ class TagOnly():
             elif modifier == 'not':
                 self.condition = Raw({f'{tag}.subfields.value': {'$not': value if isinstance(value, Regex) else {'$eq': value}}})
         
-    def compile(self):
-        return self.condition.compile()
 
 class Any(TagOnly):
     # deprecated
