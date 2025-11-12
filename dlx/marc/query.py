@@ -814,37 +814,37 @@ class Any(TagOnly):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-class AtlasQuery():
-    '''Compiles into an aggregation pipeline'''
+class AtlasQuery:
+    """Compiles into an aggregation pipeline"""
 
-    def __init__(self):
-        self.conditions = []
-        self.match = None # the standard query to use in $match stage
+    def __init__(self, *conditions):
+        self.conditions = conditions or []
+        self.record_type = None
 
     @classmethod
     def from_string(cls, string, *, record_type=None):
         self = cls()
-        standard_query = Query.from_string(string)
-        standard_conditions = standard_query.conditions
-        self.conditions = []
+        self.record_type = record_type
         
-        # remove text conditions for conversion to Atlas conditions
-        for i, cond in enumerate(standard_conditions):
-            if isinstance(cond, Text):
-                self.conditions.append(standard_conditions.pop(i))
-
-        # save the rest of the standard query to use in $match aggregation stage
-        self.match = Query(*standard_conditions) if standard_conditions else None
-
+        # Simple implementation that creates a text search condition
+        # This could be expanded to parse more complex queries like the Query class does
+        if string.strip():
+            self.conditions.append(Text(string, record_type=record_type))
+        
         return self
 
     def compile(self):
+        if not self.conditions:
+            return []
+            
         pipeline = []
-
-        if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
-
-        if self.match:
-            pipeline.append({'$match': self.match.compile()})
-
+        
+        for condition in self.conditions:
+            if isinstance(condition, Text):
+                pipeline.append(condition.atlas_compile())
+            else:
+                # For other condition types, we could implement conversion to Atlas search syntax
+                # For now just include them as $match stages
+                pipeline.append({'$match': condition.compile()})
+                
         return pipeline
