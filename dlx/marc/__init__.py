@@ -1286,24 +1286,41 @@ class Marc(object):
         return '\n'.join([field.to_mrk(language=language) for field in record.get_fields()]) + '\n'
 
     def to_str(self, *tags, language=None):
-        # non-standard format intended to be human readable
-        string = ''
-
-        for field in self.get_fields(*tags):
-            string += field.tag + '\n'
-
+        """Returns a string representation of the MARC record in a human-readable format.
+    
+        Parameters
+        ----------
+        *tags : str
+            Optional field tags to include. If not specified, all fields are included.
+        language : str, optional
+            Language code to use for translated values if available.
+        
+        Returns
+        -------
+        str
+            The string representation of the record.
+        """
+        lines = []
+    
+        for field in self.get_fields(*tags) if tags else self.get_fields():
             if isinstance(field, Controlfield):
-                string += '   ' + field.value + '\n'
+                lines.append(f"{field.tag}: {field.value}")
             else:
+                line = f"{field.tag} {field.ind1}{field.ind2}: "
+                subs = []
+            
                 for sub in field.subfields:
                     if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
-                        val = sub.translated(language)
+                        value = sub.translated(language)
                     else:
-                        val = sub.value
-
-                    string += '   ' + sub.code + ': ' + val + '\n'
-
-        return string
+                        value = sub.value
+                
+                    subs.append(f"${sub.code} {value}")
+            
+                line += " ".join(subs)
+                lines.append(line)
+    
+        return "\n".join(lines)
 
     def to_xml_raw(self, *tags, language=None, xref_prefix='', write_id=True):
         record = copy.deepcopy(self) # so as not to alter the orginal object's underlying data
