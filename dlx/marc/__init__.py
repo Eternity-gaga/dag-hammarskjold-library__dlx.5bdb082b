@@ -2189,6 +2189,7 @@ class Subfield():
 
 class Literal(Subfield):
     def __init__(self, code, value):
+        """TODO: Implement this function"""
         self.code = code
         self.value = value
 
