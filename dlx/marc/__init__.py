@@ -679,12 +679,12 @@ class Marc(object):
         return self
 
     def set_values(self, *tuples):
+
+        return self
         for t in tuples:
             tag, sub, val = t[0], t[1], t[2]
             kwargs = t[3] if len(t) > 3 else {}
             self.set(tag, sub, val, **kwargs)
-
-        return self
 
     def set_008(self):
         # sets position 0-5 and 7-10
