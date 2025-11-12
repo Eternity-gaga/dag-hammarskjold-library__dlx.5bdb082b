@@ -1042,9 +1042,7 @@ class Marc(object):
             try:
                 # update browse index if necessary
                 for field, values in self.logical_fields().items():
-                    if field == '_record_type': 
-                        continue
-                    
+            
                     updates = []
 
                     for val in values:
