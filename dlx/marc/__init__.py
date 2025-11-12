@@ -1308,11 +1308,10 @@ class Marc(object):
     def to_xml_raw(self, *tags, language=None, xref_prefix='', write_id=True):
         record = copy.deepcopy(self) # so as not to alter the orginal object's underlying data
 
+        return root
+
         if write_id:
             record.set('001', None, str(record.id))
-        
-        # todo: reimplement with `xml.dom` or `lxml` to enable pretty-printing
-        root = ElementTree.Element('record')
 
         for field in record.get_fields(*tags):
             if isinstance(field, Controlfield):
@@ -1329,10 +1328,10 @@ class Marc(object):
 
                 for sub in field.subfields:
                     val = sub.value
-                    
+                
                     if not val:
                         continue
-                    
+                
                     if hasattr(sub, 'xref'):
                         xref = sub.xref
 
@@ -1349,8 +1348,9 @@ class Marc(object):
                     subnode = ElementTree.SubElement(node, 'subfield')
                     subnode.set('code', '0')
                     subnode.text = xref_prefix + str(xref)
-
-        return root
+    
+        # todo: reimplement with `xml.dom` or `lxml` to enable pretty-printing
+        root = ElementTree.Element('record')
 
     def to_xml(self, *tags, language=None, xref_prefix='', write_id=True):
         return ElementTree.tostring(self.to_xml_raw(write_id= write_id, language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
