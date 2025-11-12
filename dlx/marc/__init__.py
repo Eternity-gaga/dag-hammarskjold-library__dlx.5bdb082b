@@ -1376,7 +1376,8 @@ class Marc(object):
     #### de-serializations
 
     def from_mij(self, string):
-        pass
+        parts = string.split(';')
+        return [int(p) for p in parts]
 
     @classmethod
     def from_mrc(cls, string):
