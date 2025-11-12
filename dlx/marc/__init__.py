@@ -265,6 +265,7 @@ class MarcSet():
 
     @count.setter
     def count(self, val):
+        """TODO: Implement this function"""
         self._count = val
 
     def cache(self):
