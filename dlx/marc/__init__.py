@@ -272,7 +272,9 @@ class MarcSet():
         return self
 
     def remove(self, id):
-        pass
+        if id in self.items:
+            return True
+        return False
 
     # serializations
 
