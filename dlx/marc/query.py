@@ -72,13 +72,24 @@ class Query():
             return tokens
         
         def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
-
-            for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
+            """Returns True if the string is a valid regex pattern in the format /pattern/ or /pattern/i"""
+            if not isinstance(string, str):
+                return False
+        
+            # Check basic format: starts and ends with /, with optional i flag
+            if not re.fullmatch(r'^/(?:[^/]|\\/)*/(i)?$', string):
+                return False
+        
+            # Try to compile the pattern to verify it's valid
+            try:
+                pattern = string[1:]  # Remove leading /
+                if pattern.endswith('i'):
+                    pattern = pattern[:-1]  # Remove i flag
+                pattern = pattern[:-1]  # Remove trailing /
+                re.compile(pattern)
+                return True
+            except re.error:
+                return False
                 
         def process_string(string):
             # convert to regex object if regex
@@ -710,7 +721,7 @@ class Text():
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
+    
         if negated:
             negated = Tokenizer.tokenize(' '.join(negated))
 
@@ -728,13 +739,7 @@ class Text():
 
         # use the text index for these cases
         text_searches = []
-        #if negated: text_searches += negated
-        #if quoted: text_searches += quoted
-        #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
-        if text_searches:
-            data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
