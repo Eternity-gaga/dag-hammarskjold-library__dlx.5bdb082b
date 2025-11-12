@@ -358,13 +358,13 @@ class Config():
     
     @staticmethod    
     def auth_language_tags():
-        r = []
+        """Returns all language-specific tags defined in auth_language_tag configuration"""
+        tags = []
+    
+        for tag_dict in Config.auth_language_tag.values():
+            tags.extend(tag_dict.values())
         
-        for tag in Config.auth_language_tag.values():
-            for lang in tag.keys():
-                r.append(tag[lang])
-        
-        return list(set(r))
+        return list(set(tags))
     
     @staticmethod
     def auth_controlled_bib_logical_fields():
