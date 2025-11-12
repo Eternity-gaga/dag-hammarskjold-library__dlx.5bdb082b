@@ -277,13 +277,32 @@ class MarcSet():
     # serializations
 
     def to_mrc(self, *, write_id=True):
-        # todo: stream instead of queue in memory
-        mrc = ''
-
+        """Converts the MarcSet to MARC21 binary format (.mrc)
+    
+        Parameters
+        ----------
+        write_id : bool, optional
+            If True, writes the record ID to field 001 (default: True)
+        
+        Returns
+        -------
+        bytes
+            The MARC21 binary data
+        """
+        mrc_data = b''
+    
         for record in self.records:
-            mrc += record.to_mrc(write_id=write_id)
-
-        return mrc
+            # Make a copy to avoid modifying original record
+            rec_copy = copy.deepcopy(record)
+        
+            if write_id:
+                rec_copy.set('001', None, str(rec_copy.id))
+            
+            # Get the MARC21 binary for this record
+            record_mrc = rec_copy.to_mrc(write_id=False).encode('utf-8')
+            mrc_data += record_mrc
+        
+        return mrc_data
 
     def to_xml(self, *, xref_prefix='', write_id=True):
         # todo: stream instead of queue in memory
