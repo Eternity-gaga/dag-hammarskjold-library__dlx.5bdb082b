@@ -81,29 +81,32 @@ class Query():
                     raise InvalidQueryString(f'Invalid regex: "{token}"')
                 
         def process_string(string):
-            # convert to regex object if regex
-            if is_regex(string):
-                if string[-1] == 'i':
-                    return Regex(string[1:-2], 'i')
-                else:
-                    return Regex(string[1:-1])
-            elif '*' in string:
-                # create regex pattern using wildcard character
-                if string == '*':
-                    # special string for checking if field exists
-                    return string
-
-                placeholder = str(uuid1()).replace('-', '')
-                string = string.replace('*', placeholder)
-                string = re.escape(string)
-                string = string.replace(placeholder, '.*')
-                string = string if string[0:2] == '.*' else '^' + string
-                string = string if string[-2:] == '.*' else string + '$'
-
-                return WildcardRegex(string)
-            else:
-                # do nothing
-                return string
+            """Process a search string value into the appropriate format for querying.
+    
+            Handles:
+            - Regular expressions (wrapped in /.../)
+            - Wildcard patterns (using *)
+            - Exact matches (wrapped in single quotes)
+            - Plain text searches
+    
+            Args:
+                string: The input search string
+        
+            Returns:
+                The processed string, either as plain text, Regex object, or WildcardRegex object
+            """
+            # Check for regex pattern (wrapped in forward slashes)
+            if string.startswith('/') and string.endswith('/'):
+                return Regex(string[1:-1], 'i')
+            elif string.startswith('/'):
+                raise InvalidQueryString(f'Invalid regex: "{string}"')
+    
+            # Check for wildcard pattern
+            if '*' in string:
+                return WildcardRegex(string.replace('*', '.*'))
+    
+            # Return the string as-is (exact matches are handled by the parser)
+            return string
                 
         def parse(token, modifier=None):
             '''Returns: dlx.query.Condition'''
