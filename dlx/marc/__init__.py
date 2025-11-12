@@ -221,7 +221,7 @@ class MarcSet():
     def from_mrk(cls, string, *, auth_control=True):
         self = cls()
 
-        for record in string.split('\n\n'):
+        for record in string.split('\n\n')[1:]:
 
             record = self.record_class.from_mrk(record, auth_control=auth_control)
 
