@@ -558,9 +558,9 @@ class Query():
             pass
 
 class QueryDocument(Query):
+
     def __init__(self, *args, **kwargs):
-        warn('dlx.marc.QueryDocument is deprecated. Use dlx.marc.Query instead')
-        
+        """TODO: Implement this function"""
         super().__init__(*args, **kwargs)
         
 class BibQuery(Query):
