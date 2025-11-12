@@ -2052,56 +2052,78 @@ class Datafield(Field):
                 return sub
 
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
-        if not new_val and not ind1 and not ind2:
-            return self
-            
-        if auth_control and not self.record_type:
-            raise Exception('Datafield attribute "record_type" must be set to determine authority control')
+        """Sets or updates a subfield value in the data field.
 
-        if auth_control == True and Config.is_authority_controlled(self.record_type, self.tag, code):
-            if isinstance(new_val, int):
-                xref = new_val
+        Parameters
+        ----------
+        code : str
+            The subfield code to set/update
+        new_val : str|int
+            The new value to set. If int and auth_control is True, treated as xref
+        ind1 : str, optional
+            First indicator value
+        ind2 : str, optional
+            Second indicator value
+        place : int, optional
+            Which instance of the subfield to modify (default: 0)
+        auth_control : bool, optional
+            Whether to validate authority-controlled fields (default: True)
 
-                if not Auth.lookup(xref, code): 
-                    raise InvalidAuthXref(self.record_type, self.tag, code, new_val)
+        Returns
+        -------
+        None
+        """
+        # Update indicators if provided
+        if ind1 is not None:
+            self.ind1 = ind1
+        if ind2 is not None:
+            self.ind2 = ind2
 
+        # Handle empty values
+        if not new_val:
+            return
+
+        # Handle authority-controlled fields
+        if auth_control and Config.is_authority_controlled(self.record_type, self.tag, code):
+            if isinstance(new_val, int) or (isinstance(new_val, str) and new_val.isdigit()):
+                # Value is an xref
+                xref = int(new_val)
+                if not Auth.lookup(xref, code):
+                    raise InvalidAuthXref(self.record_type, self.tag, code, xref)
+                subfield = Linked(code, xref)
             else:
+                # Value is a string - need to lookup xref
                 xrefs = Auth.xlookup(self.tag, code, new_val, record_type=self.record_type)
-
-                if len(xrefs) == 0:
+                if not xrefs:
                     raise InvalidAuthValue(self.record_type, self.tag, code, new_val)
-                elif len(xrefs) > 1:
+                if len(xrefs) > 1:
                     raise AmbiguousAuthValue(self.record_type, self.tag, code, new_val)
-
-                new_val = xrefs[0]
+                subfield = Linked(code, xrefs[0])
         else:
-            auth_control = False
+            # Non-authority controlled field
+            subfield = Literal(code, str(new_val))
 
-        if new_val:
-            # existing subfield
-            # walk to the tree to replace the subfield object
-            i, j = 0, 0
-            
+        # Handle subfield placement
+        if place == '+':
+            # Append new subfield
+            self.subfields.append(subfield)
+        else:
+            # Find existing subfield to replace
+            existing = None
+            count = 0
             for i, sub in enumerate(self.subfields):
-                
                 if sub.code == code:
-                    if j == place:
-                        self.subfields[i] = Linked(code, new_val) if auth_control else Literal(code, new_val)
-            
-                        return self
-                    
-                    j += 1
+                    if count == place:
+                        existing = i
+                        break
+                    count += 1
 
-            # new subfield
-            if place in ('+', 0):
-                self.subfields.append(Linked(code, new_val) if auth_control else Literal(code, new_val))
-            elif place > j or not isinstance(place, int):
-                raise Exception(f'Invalid subfield place {place}')
-
-        if ind1: self.ind1 = ind1
-        if ind2: self.ind2 = ind2
-
-        return self
+            if existing is not None:
+                # Replace existing subfield
+                self.subfields[existing] = subfield
+            else:
+                # Append new subfield if not found at specified place
+                self.subfields.append(subfield)
 
     def to_bson(self):
         b = SON()
