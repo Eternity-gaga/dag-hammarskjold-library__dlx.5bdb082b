@@ -22,7 +22,7 @@ nltk==3.9.1
 packaging==24.0
 pluggy==1.5.0
 pycparser==2.22
-pymongo==4.6.3
+pymongo==4.15.4
 pyrsistent==0.20.0
 pytest==8.2.0
 python-dateutil==2.9.0.post0
