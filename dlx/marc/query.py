@@ -49,17 +49,17 @@ class Query():
                 if in_single_quotes == False and in_double_quotes == False and in_regex == False:
                     # check if operator is detected; split the terms and the operators into tokens
                     match = re.match(r'^(.*)(^|\s)(AND|OR|NOT)\s$', buffer)
-                    
+                
                     if match:
                         term, operator = match.group(1, 3)
                         term = term.strip()
 
                         if not tokens or tokens[-1] != term:
                             tokens.append(term)
-                        
+                    
                         tokens.append(operator)
                         buffer = ''
-                        
+                    
             # capture last (or only) token
             tokens.append(buffer.strip())
             tokens = list(filter(None, tokens))
@@ -70,7 +70,7 @@ class Query():
                 raise InvalidQueryString("Unclosed regex")
 
             return tokens
-        
+    
         def is_regex(string):
             pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
 
@@ -79,7 +79,7 @@ class Query():
                     return True
                 elif string[0] == p[0]:
                     raise InvalidQueryString(f'Invalid regex: "{token}"')
-                
+            
         def process_string(string):
             # convert to regex object if regex
             if is_regex(string):
@@ -104,13 +104,13 @@ class Query():
             else:
                 # do nothing
                 return string
-                
+            
         def parse(token, modifier=None):
             '''Returns: dlx.query.Condition'''
-            
+        
             # fully qualified syntax
             match = re.match(r'(\d{3})(.)(.)([a-z0-9]):(.*)', token)
-            
+        
             if match:
                 tag, ind1, ind2, code, value = match.group(1, 2, 3, 4, 5)
                 value = process_string(value)
@@ -172,7 +172,7 @@ class Query():
 
                     if quoted:
                         q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
+                
                     matches = DB.handle[f'_index_{tag}'].find(q)
                     matched_subfield_values = []
 
@@ -191,7 +191,7 @@ class Query():
 
                 if sys.getsizeof(matched_subfield_values) > 1e6: # 1 MB
                     raise InvalidQueryString(f'Text search "{value}" has too many hits on field "{tag}". Try narrowing the search')
-                
+            
                 if modifier == 'not':
                     q = {f'{tag}': {'$not': {'$elemMatch': {'subfields': {'$elemMatch': {'code': code, 'value': {'$in': matched_subfield_values}}}}}}}
                 else:
@@ -220,21 +220,17 @@ class Query():
                                 q = {'$or': [q, {f'{tag}.subfields.xref': {'$in': xrefs}}]}
 
                 return Raw(q)
-                
+            
             # tag only syntax 
             # matches a single subfield only
             match = re.match(r'(\d{3}):(.*)', token)
-            
+        
             if match:
                 tag, value = match.group(1, 2)
                 value = process_string(value)
-                
+            
                 if tag == '001':
-                    # interpret 001 as id
-                    try:
-                        return Raw({'_id': int(value)})
-                    except ValueError:
-                        raise InvalidQueryString(f'ID must be a number')
+                    pass
                 elif tag[:2] == '00':
                     return Raw({tag: value}, record_type=record_type)
 
@@ -258,9 +254,9 @@ class Query():
                     else:
                         #matches = DB.handle[f'_index_{tag}'].find({'subfields.value': value})
                         return TagOnly(tag, value, modifier=modifier, record_type=self.record_type)
-                    
+                
                     matched_subfield_values = []
-                    
+                
                     for m in matches:
                         matched_subfield_values += list(
                             filter(
@@ -289,7 +285,7 @@ class Query():
 
                     if quoted:
                         q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
+                
                     matches = DB.handle[f'_index_{tag}'].find(q)
 
                     matched_subfield_values = []
@@ -307,7 +303,7 @@ class Query():
                             filtered.append(val)
 
                     matched_subfield_values = filtered
-                
+            
                 if sys.getsizeof(matched_subfield_values) > 1e6: # 1 MB
                     raise InvalidQueryString(f'Text search "{value}" has too many hits on field "{tag}". Try narrowing the search')
 
@@ -347,7 +343,7 @@ class Query():
                     raise Exception(f'modifier "{modifier}" not valid for ID search')
 
                 value = match.group(1)
-                
+            
                 try:
                     return Raw({'_id': int(value)}, record_type=record_type)
                 except ValueError:
@@ -380,7 +376,7 @@ class Query():
 
             if match:
                 value = match.group(1)
-                
+            
                 try:
                     xref = int(value)
                 except ValueError:
@@ -397,10 +393,10 @@ class Query():
                     return Raw({'$and': [{f'{tag}.subfields.xref': {'$not': {'$eq': xref}}} for tag in tags]})
                 else:
                     return Raw({'$or': [{f'{tag}.subfields.xref': xref} for tag in tags]})
-            
+        
             # logical field
             match = re.match(f'(\\w+):(.*)', token)
-            
+        
             if match:
                 logical_fields = list(Config.bib_logical_fields.keys()) + list(Config.auth_logical_fields.keys())
                 field, value = match.group(1, 2)
@@ -409,7 +405,7 @@ class Query():
                 field = 'subject' if field == 'heading' else field
                 field = 'date' if field == 'meeting date' else field
                 field = 'symbol' if field == 'meeting record' else field
-                
+            
                 if field in logical_fields:
                     # exists
                     if value == '*':
@@ -442,7 +438,7 @@ class Query():
 
                             if not value.strip():
                                 raise Exception('Search term can\'t contain only negations')
-                            
+                        
                         q = {'$and': [{'words': {'$all': Tokenizer.tokenize(value)}}]}
 
                         if negated:
@@ -450,7 +446,7 @@ class Query():
 
                         if quoted:
                             q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
+                
                     matches = DB.handle[f'_index_{field}'].find(q)         
                     values = [x['_id'] for x in matches]
 
@@ -467,7 +463,7 @@ class Query():
             # free text
             #token = add_quotes(token)
             return Text(token, record_type=record_type)
-        
+    
         string = re.sub(r'^\s+', '', string) # leading
         string = re.sub(r'\s+$', '', string) # trailing
         tokens = tokenize(string)
@@ -492,7 +488,7 @@ class Query():
                 tokens[i] = parse(token)
 
         tokens = list(filter(None, tokens))
-        
+    
         # take out the ors
         for i, token in enumerate(tokens):
             if token == 'OR':
@@ -513,7 +509,7 @@ class Query():
             if token == 'AND':
                 if tokens[i-1] and tokens[i-1] not in self.conditions:
                     self.conditions.append(tokens[i-1])
-                
+            
                 if tokens[i+1]:
                     self.conditions.append(tokens[i+1])
 
