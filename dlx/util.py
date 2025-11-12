@@ -128,9 +128,6 @@ class Table():
 
         return '\n'.join([separator.join(row) for row in rows])
     
-    def to_csv(self):
-        return self.serialize(separator=',')
-    
     def to_tsv(self):
         return self.serialize(separator='\t')
 
