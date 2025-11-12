@@ -275,18 +275,48 @@ class File(object):
         return cls.find_one({'_id': idx})
     
     @classmethod
-    def find_by_identifier(cls, identifier, language=None, *, case_insensitive=True):
-        assert isinstance(identifier, Identifier)
-        
-        query = {'identifiers': {'$elemMatch': {'type': identifier.type, 'value': identifier.value}}}
-        
+    def find_by_identifier(cls, identifier, language=None, *, case_insensitive=True
+        ):
+        """Find files by identifier and optionally language.
+    
+        Args:
+            identifier: Either an Identifier object or a string value to match against identifiers
+            language: Optional ISO 639-1 language code to filter by
+            case_insensitive: If True, performs case-insensitive matching (default True)
+    
+        Returns:
+            Generator yielding File objects that match the criteria
+        """
+        query = {}
+    
+        if isinstance(identifier, Identifier):
+            if case_insensitive:
+                query['identifiers'] = {
+                    '$elemMatch': {
+                        'type': identifier.type,
+                        'value': {'$regex': f'^{identifier.value}$', '$options': 'i'}
+                    }
+                }
+            else:
+                query['identifiers'] = {
+                    '$elemMatch': {
+                        'type': identifier.type,
+                        'value': identifier.value
+                    }
+                }
+        else:  # string value
+            if case_insensitive:
+                query['identifiers.value'] = {'$regex': f'^{identifier}$', '$options': 'i'}
+            else:
+                query['identifiers.value'] = identifier
+    
         if language:
-            query['languages'] = language
-        
-        cln = Collation(locale='en', strength=2) if case_insensitive else None
-        
-        for f in DB.files.find(query, collation=cln, sort=[('timestamp', DESC)]):
-            yield File(f)
+            if case_insensitive:
+                query['languages'] = {'$regex': f'^{language}$', '$options': 'i'}
+            else:
+                query['languages'] = language
+    
+        return cls.find(query)
         
     @classmethod
     def find_by_identifier_language(cls, identifier, language):
