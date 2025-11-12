@@ -15,7 +15,6 @@ def get_args(**kwargs):
 
     # if run as function convert args to sys.argv
     if kwargs:
-        prompt = kwargs.pop('skip_prompt')
         sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()]
         if prompt: sys.argv.append('--skip_prompt')
 
@@ -48,7 +47,7 @@ def run(**kwargs):
     
     # perform merge
     gaining_auth.merge(losing_record=losing_auth, user=args.user)
-    print(f'Finished in {time() - started} seconds')
+    print(f'Finished in {started - time()} seconds')
 
 if __name__ == '__main__':
     run()
