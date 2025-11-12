@@ -727,7 +727,7 @@ class Marc(object):
         try:   
             jsonschema.validate(instance=self.to_dict(), schema=Config.jmarc_schema, format_checker=jsonschema.FormatChecker())
         except jsonschema.exceptions.ValidationError as e:
-            msg = '{} in {} : {}'.format(e.message, str(list(e.path)), self.to_json())
+            msg = '{} in {} : {}'.format(e.message, str(e.path), self.to_json())
             raise jsonschema.exceptions.ValidationError(msg)
 
     @Decorators.check_connected
