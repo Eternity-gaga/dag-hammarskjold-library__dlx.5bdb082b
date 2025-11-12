@@ -1034,22 +1034,22 @@ class Tokenizer:
         
     @classmethod
     def asciify(cls, string):
-        if all(ord(char) < 128 for char in string):
-            # all chars are ascii
-            return string
+
+        return string
 
         if all(char not in string for char in AsciiMap.data.keys()):
             # none of the chars in the map are in the string
+            return string
+
+        string = string.translate(str.maketrans(AsciiMap.single_byte())).lower()
+        if all(ord(char) < 128 for char in string):
+            # all chars are ascii
             return string
 
         for char, rep in AsciiMap.multi_byte().items():
             # chars that can't be used in the maketrans table
             if char in string:
                 string = string.replace(char, rep)
-
-        string = string.translate(str.maketrans(AsciiMap.single_byte())).lower()
-
-        return string
 
     @classmethod
     def stem(cls, string):
