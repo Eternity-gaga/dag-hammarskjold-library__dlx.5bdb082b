@@ -1511,29 +1511,6 @@ class Auth(Marc):
     _acache = {}
 
     @classmethod
-    def build_cache(cls):
-        '''Stores all auth headings to the the lookup cache for use in long
-        batch operations'''
-
-        total, chars = DB.auths.estimated_document_count(), 0
-
-        for i, auth in enumerate(AuthSet.from_query({})):
-            j = i + 1
-
-            for subfield in auth.heading_field.subfields:
-                if auth.id in Auth._cache:
-                    Auth._cache[auth.id][subfield.code] = subfield.value
-                else:
-                    Auth._cache[auth.id] = {subfield.code: subfield.value}
-
-            if j % 1000 == 0 or j == total:
-                status = f'Building auth cache: {j} / {total}'
-                print(('\b' * chars) + status, end='', flush=True)
-                chars = len(status)
-
-        print('\n')
-
-    @classmethod
     def lookup(cls, xref, code, language=None):
         '''Returns the authotiry controlled value for an xref and subfield code'''
 
@@ -1561,26 +1538,6 @@ class Auth(Marc):
         return value
 
     @classmethod
-    def xlookup(cls, tag, code, value, *, record_type):
-        '''Returns all the xrefs that match a given value in the given tag and subfield code'''
-
-        auth_tag = Config.authority_source_tag(record_type, tag, code)
-
-        if auth_tag is None:
-            return
-
-        if cached := Auth._xcache.get(value, {}).get(auth_tag, {}).get(code, None):
-            return cached
-
-        query = Query(Condition(auth_tag, {code: value}, record_type='auth'))
-        auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
-        xrefs = [r.id for r in list(auths)]
-
-        Auth._xcache.setdefault(value, {}).setdefault(auth_tag, {})[code] = xrefs
-
-        return xrefs
-
-    @classmethod
     def xlookup_multi(cls, tag, subfields, *, record_type):
         '''Lookup by multiple subfields'''
         
@@ -1603,37 +1560,6 @@ class Auth(Marc):
         Auth._xcache.setdefault('__multi__', {}).setdefault(values, {})[auth_tag] = xrefs
 
         return xrefs
-
-    @classmethod
-    def resolve_ambiguous(cls, *, tag: str, subfields: list, record_type: str) -> int:
-        '''Determines if there is an exact authority match for specific subfields'''
-
-        subfields_str = str([(x.code, x.value) for x in subfields])
-
-        if xref := Auth._acache.get(subfields_str):
-            return xref
-
-        if matches := cls.xlookup_multi(tag, subfields, record_type=record_type):
-            if len(matches) == 1:
-                Auth._acache.setdefault(subfields_str, matches[0])
-
-                return matches[0]
-            elif len(matches) > 1:
-                exact_matches = []
-
-                for xref in matches:
-                    auth_subfields = cls.from_id(xref).heading_field.subfields
-                    auth_subfields = [(x.code, x.value) for x in auth_subfields]
-
-                    if [(x.code, x.value) for x in subfields] ==  auth_subfields:
-                        exact_matches.append(xref)
-
-                    if exact_matches:
-                        Auth._acache.setdefault(subfields_str, exact_matches[0])
-
-                        return exact_matches[0]
-                
-        return None
 
     @classmethod
     def partial_lookup(cls, tag, code, string, *, record_type, limit=25):
