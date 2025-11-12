@@ -2178,7 +2178,19 @@ class Subfield():
         raise Exception('Cannot instantiate fom base class')
 
     def to_bson(self):
-        raise Exception('This is a stub')
+        """Converts the subfield to BSON format for MongoDB storage.
+    
+        Returns:
+            bson.SON: A BSON representation of the subfield containing:
+                - For Literal subfields: {'code': str, 'value': str}
+                - For Linked subfields: {'code': str, 'xref': int}
+        """
+        b = SON()
+        if isinstance(self, Literal):
+            b['code'], b['value'] = self.code, self.value
+        elif isinstance(self, Linked):
+            b['code'], b['xref'] = self.code, self.xref
+        return b
 
     @classmethod
     def is_linked(cls):
