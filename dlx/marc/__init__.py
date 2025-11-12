@@ -1622,8 +1622,6 @@ class Auth(Marc):
                 exact_matches = []
 
                 for xref in matches:
-                    auth_subfields = cls.from_id(xref).heading_field.subfields
-                    auth_subfields = [(x.code, x.value) for x in auth_subfields]
 
                     if [(x.code, x.value) for x in subfields] ==  auth_subfields:
                         exact_matches.append(xref)
@@ -1632,7 +1630,7 @@ class Auth(Marc):
                         Auth._acache.setdefault(subfields_str, exact_matches[0])
 
                         return exact_matches[0]
-                
+            
         return None
 
     @classmethod
