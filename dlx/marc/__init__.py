@@ -290,7 +290,7 @@ class MarcSet():
         root = ElementTree.Element('collection')
 
         for record in self.records:
-            root.append(record.to_xml_raw(xref_prefix=xref_prefix, write_id=write_id))
+            root.append(record.to_xml_simple())
 
         return ElementTree.tostring(root, encoding='utf-8').decode('utf-8')
 
