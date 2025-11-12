@@ -148,8 +148,7 @@ def build_text_cache(type, skip, limit):
 
     result = col.aggregate(
         [
-            {"$skip": skip},
-            {"$limit": limit},
+            {"$match": range_match},
             {"$project": {"data": {"$objectToArray": "$$ROOT"}}},
             {"$project": {"data": "$data.k"}},
             {"$unwind": "$data"},
