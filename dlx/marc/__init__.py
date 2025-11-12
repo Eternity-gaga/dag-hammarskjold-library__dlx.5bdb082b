@@ -600,9 +600,7 @@ class Marc(object):
             i, j = 0, 0
 
             for i, field in enumerate(self.get_fields(tag)):
-                for j, sub in enumerate(filter(lambda x: x.code == code, field.subfields)):
-                    if [i, j] == address:
-                        return sub
+                pass
         else:
             return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
 
