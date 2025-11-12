@@ -132,7 +132,22 @@ class MarcSet():
 
     @classmethod
     def from_ids(cls, ids):
-        return cls.from_query({'_id' : {'$in': ids}})
+        """Instantiates a MarcSet object from a list of record IDs.
+
+        Parameters
+        ----------
+        ids : list[int]
+            A list of record IDs to retrieve
+
+        Returns
+        -------
+        MarcSet
+            A MarcSet containing the records matching the given IDs
+        """
+        self = cls()
+        Marc = self.record_class
+        self.records = map(lambda r: Marc(r), cls.handle.find({'_id': {'$in': ids}}))
+        return self
 
     @classmethod
     def from_table(cls, table, auth_control=True, auth_flag=False, field_check=None):
