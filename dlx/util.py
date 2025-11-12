@@ -41,7 +41,7 @@ class Table():
     def __init__(self, list_of_lists=None, **kwargs):
         self.index = {} # data structure that stores the table
         self.header = [] # list of field names for the header
-        
+    
         # todo: put this in a class method that instantiates the object
         if list_of_lists:
             self.header = list_of_lists[0]
@@ -50,12 +50,7 @@ class Table():
             for row in list_of_lists[1:len(list_of_lists)]:
                 self.index[rowx] = {}
                 cellx = 0
-
-                for cell in row:
-                    field_name = self.header[cellx]
-                    self.index[rowx][field_name] = cell
-                    cellx += 1
-                
+            
                 rowx += 1
                 
     def set(self, rowx, field_name, value):
