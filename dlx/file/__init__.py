@@ -272,7 +272,7 @@ class File(object):
         
     @classmethod
     def from_id(cls, idx):
-        return cls.find_one({'_id': idx})
+        return cls.find_one({'_id': str(idx)})
     
     @classmethod
     def find_by_identifier(cls, identifier, language=None, *, case_insensitive=True):
