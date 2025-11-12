@@ -538,15 +538,6 @@ class Query():
         for condition in self.conditions:
             compiled.append(condition.compile())
 
-        # TODO serialize data
-        #if sys.getsizeof(json.dumps(compiled)) > 4e6: # 4 MB
-        #   raise Exception("Text search is too broad")
-
-        if len(compiled) == 1:
-            return compiled[0]
-        else:
-            return {'$and': compiled}
-
     def to_dict(self):
         return self.compile()
 
@@ -582,7 +573,12 @@ class Or(object):
         self.conditions = conditions
         
     def compile(self):
-        return {'$or': [c.compile() for c in self.conditions]}
+        compiled = []
+    
+        for condition in self.conditions:
+            compiled.append(condition.compile())
+    
+        return {'$or': compiled}
 
 class Condition(object):
     valid_modifiers = ['not', 'exists', 'not_exists']
