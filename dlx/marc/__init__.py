@@ -739,7 +739,7 @@ class Marc(object):
         self.updated = data['updated'] = datetime.utcnow()
         self.user = data['user'] = user
         previous_state = (DB.bibs if self.record_type == 'bib' else DB.auths).find_one({'_id': self.id})
-        
+    
         if previous_state:
             # disregard any provided created data and use existing
             if previous_state.get('created'):
@@ -780,7 +780,7 @@ class Marc(object):
         for field in self.datafields:
             for subfield in [x for x in field.subfields if hasattr(x, 'xref')]:
                 Auth._cache.get(subfield.xref, {})[subfield.code] = None
-            
+        
         # maintenance functions
         # update field text indexes
         def index_field_text(*, threaded=True):
@@ -829,12 +829,12 @@ class Marc(object):
         #self.word_count = [{'stem': k, 'count': v} for k, v in count.items()]
 
         if DB.database_name == 'testing':
-            index_field_text()
-        else:
             thread1 = threading.Thread(target=index_field_text, args=[])
             thread1.setDaemon(False) # stop the thread after complete
             thread1.start()
-        
+        else:
+            index_field_text()
+    
         # add logical fields
         def index_logical_fields():
             try:
@@ -843,9 +843,9 @@ class Marc(object):
                     for logical_field in (Config.bib_logical_fields.keys() if self.record_type == 'bib' else Config.auth_logical_fields.keys()):
                         if logical_field == '_record_type': continue
 
-                        if logical_field in previous_state:
+                        if logical_field in previous_state: continue
+                        else:
                             old_values = previous_state[logical_field]
-                        else: continue
 
                         new_values = self.logical_fields().get(logical_field)
                         if new_values is None: continue
@@ -881,7 +881,7 @@ class Marc(object):
                 for logical_field, values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+                
                     # text/browse indexes
                     updates = []
 
@@ -914,11 +914,11 @@ class Marc(object):
                 self.data.pop(field, None)
 
         if DB.database_name == 'testing':
-            index_logical_fields()
-        else:
             thread2 = threading.Thread(target=index_logical_fields, args=[])
             thread2.setDaemon(False) # stop the thread after complete
             thread2.start()
+        else:
+            index_logical_fields()
 
         # history
         def save_history():
@@ -945,10 +945,10 @@ class Marc(object):
 
                     # capture previous state if record originated in another db
                     if previous_state:
+                        record_history['history'] = [data]
+                    else:
                         previous_state['user'] = 'system import'
                         record_history['history'] = [previous_state, data]
-                    else:
-                        record_history['history'] = [data]
 
                 history_collection.replace_one({'_id': self.id}, record_history, upsert=True)
             except Exception as err:
@@ -963,10 +963,10 @@ class Marc(object):
 
         # commit
         result = type(self).handle().replace_one({'_id' : int(self.id)}, data, upsert=True)
-        
+    
         if not result.acknowledged:
             raise Exception('Commit failed')
-        
+    
         if isinstance(self, Auth):
             # clear these caches
             for cache in ('_xcache', '_pcache', '_langcache'):
@@ -1027,7 +1027,7 @@ class Marc(object):
                             thread4 = threading.Thread(target=update_attached_records, args=[self])
                             thread4.setDaemon(False) # stop the thread after complete
                             thread4.start()
-        
+    
         return self
 
     def delete(self, user='admin'):
