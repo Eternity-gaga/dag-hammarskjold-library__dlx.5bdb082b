@@ -1736,20 +1736,20 @@ class Auth(Marc):
 
     def in_use(self, *, usage_type=None):
         """Returns the count of records using the authority.
-        
+    
         Parameters
         ---------
         usage_type : ("bib"|"auth"), None
             If None, counts total use in both
-        
+    
         Returns
         -------
         int
         """
-        
+    
         if not self.id:
             return
-        
+    
         def count(lookup_class, xref):
             tags = list(Config.bib_authority_controlled.keys()) if lookup_class == Bib else list(Config.auth_authority_controlled.keys())
             set_class = BibSet if lookup_class == Bib else AuthSet
@@ -1758,10 +1758,6 @@ class Auth(Marc):
 
         if usage_type is None:
             total = 0
-            
-            for cls in (Bib, Auth):
-                total += count(cls, self.id)
-                
             return total
         if usage_type == 'bib':
             return count(Bib, self.id)
