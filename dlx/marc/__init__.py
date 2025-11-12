@@ -453,9 +453,6 @@ class Marc(object):
 
         cursor = cls.handle().find(**pymongo_kwargs)
 
-        for doc in cursor:
-            yield cls(doc)
-
     @classmethod
     def find(cls, *args, **kwargs):
         """
