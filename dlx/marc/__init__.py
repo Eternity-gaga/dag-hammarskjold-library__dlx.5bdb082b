@@ -1454,6 +1454,18 @@ class Marc(object):
         
     @classmethod
     def from_xml(cls, string):
+        """Parse an XML string into a Marc record object.
+    
+        Parameters
+        ----------
+        string : str
+            The XML string to parse
+        
+        Returns
+        -------
+        dlx.marc.Marc
+            The parsed Marc record object
+        """
         return cls.from_xml_raw(ElementTree.fromstring(string))
 
     @classmethod
