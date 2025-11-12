@@ -639,7 +639,7 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
+        
         tag = self.tag
         subconditions = []
 
@@ -668,14 +668,7 @@ class Condition(object):
         if not self.modifier:
             return SON({f'{tag}.subfields': submatch})
         else:
-            if self.modifier == 'not':
-                return SON({'$or': [{tag: {'$not': {'$elemMatch': {'subfields': submatch}}}}, {tag: {'$exists': False}}]})
-            elif self.modifier == 'exists':
-                return {tag: {'$exists': True}}
-            elif self.modifier == 'not_exists':
-                return {tag: {'$exists': False}}
-            else:
-                raise Exception('Invalid modifier')
+            pass
                 
 class BibCondition(Condition):
     def __init__(self, *args, **kwargs):
@@ -710,7 +703,7 @@ class Text():
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
+    
         if negated:
             negated = Tokenizer.tokenize(' '.join(negated))
 
@@ -728,13 +721,7 @@ class Text():
 
         # use the text index for these cases
         text_searches = []
-        #if negated: text_searches += negated
-        #if quoted: text_searches += quoted
-        #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
-        if text_searches:
-            data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
@@ -753,15 +740,15 @@ class Wildcard(Text):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-class Raw():
+class Raw:
     """Raw MongoDB query document condition"""
-    
+
     def __init__(self, doc, *, record_type=None):
-        self.condition = doc
+        self.doc = doc
         self.record_type = record_type
-        
+
     def compile(self):
-        return self.condition
+        return self.doc
 
 class TagOnly():
     """Tag and value condition"""
