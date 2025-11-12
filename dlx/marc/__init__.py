@@ -495,9 +495,18 @@ class Marc(object):
         """
         Deprecated
         """
-
-        warn('dlx.marc.Marc.count_documents() is deprecated. Use dlx.marc.MarcSet.count instead')
-
+        warn('dlx.marc.Marc.count_documents() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
+    
+        if 'collation' not in kwargs and Config.marc_index_default_collation:
+            kwargs['collation'] = Config.marc_index_default_collation
+        
+        if isinstance(args[0], Query):
+            query = args[0].compile()
+            args = [query, *args[1:]]
+        elif isinstance(args[0], Condition):
+            query = args[0].compile()
+            args = [query, *args[1:]]
+        
         return cls.handle().count_documents(*args, **kwargs)
 
     # Instance methods
