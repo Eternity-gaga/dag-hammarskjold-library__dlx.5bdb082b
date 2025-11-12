@@ -1310,45 +1310,9 @@ class Marc(object):
 
         if write_id:
             record.set('001', None, str(record.id))
-        
+    
         # todo: reimplement with `xml.dom` or `lxml` to enable pretty-printing
         root = ElementTree.Element('record')
-
-        for field in record.get_fields(*tags):
-            if isinstance(field, Controlfield):
-                node = ElementTree.SubElement(root, 'controlfield')
-                node.set('tag', field.tag)
-                node.text = field.value
-            else:
-                node = ElementTree.SubElement(root, 'datafield')
-                node.set('tag', field.tag)
-                node.set('ind1', field.ind1)
-                node.set('ind2', field.ind2)
-
-                xref = None
-
-                for sub in field.subfields:
-                    val = sub.value
-                    
-                    if not val:
-                        continue
-                    
-                    if hasattr(sub, 'xref'):
-                        xref = sub.xref
-
-                    subnode = ElementTree.SubElement(node, 'subfield')
-                    subnode.set('code', sub.code)
-
-                    if language and Config.linked_language_source_tag(record.record_type, field.tag, sub.code, language):
-                        subnode.text = sub.translated(language)
-                        continue   
-
-                    subnode.text = val
-
-                if xref:
-                    subnode = ElementTree.SubElement(node, 'subfield')
-                    subnode.set('code', '0')
-                    subnode.text = xref_prefix + str(xref)
 
         return root
 
