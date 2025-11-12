@@ -11,127 +11,168 @@ def isint(x):
         
     return True
 
-class Table():
+class Table:
+    def __init__(self, list_of_lists=None, **kwargs):
+        """Initialize a Table object with optional data.
+        
+        Args:
+            list_of_lists: A list of lists representing table data (rows)
+            **kwargs: Additional arguments including:
+                - headers: List of column headers
+                - name: Name of the table
+        """
+        self.data = list_of_lists if list_of_lists else []
+        self.headers = kwargs.get('headers', [])
+        self.name = kwargs.get('name', '')
+        
     @classmethod
     def from_excel(cls, path, sheet_number=0, date_format='%Y%m%d'):
-        wkbook = open_workbook(path)
-        sheet = wkbook.sheet_by_index(sheet_number)
-
-        def clean(cell):
-            if cell.ctype == 3:
-                # todo: get feedback on date formatting
-                parts = xldate_as_tuple(cell.value,0)[0:3]
-                dt = datetime(*parts)
-                val = dt.strftime(date_format)
-                return val
-            elif cell.ctype == 2:
-                return(int(cell.value))
-            else:
-                return cell.value
+        """Create a Table from an Excel file.
         
-        lol = []        
-        for row in sheet.get_rows():
-            cells = []
-            for cell in row:
-                cells.append(str(clean(cell)).rstrip())
-            lol.append(cells)
+        Args:
+            path: Path to Excel file
+            sheet_number: Index of sheet to read (default 0)
+            date_format: Format string for dates (default '%Y%m%d')
             
-        return cls(lol)
+        Returns:
+            Table object populated with Excel data
+        """
+        wb = open_workbook(path)
+        sheet = wb.sheet_by_index(sheet_number)
         
-    def __init__(self, list_of_lists=None, **kwargs):
-        self.index = {} # data structure that stores the table
-        self.header = [] # list of field names for the header
-        
-        # todo: put this in a class method that instantiates the object
-        if list_of_lists:
-            self.header = list_of_lists[0]
-            rowx = 0
-
-            for row in list_of_lists[1:len(list_of_lists)]:
-                self.index[rowx] = {}
-                cellx = 0
-
-                for cell in row:
-                    field_name = self.header[cellx]
-                    self.index[rowx][field_name] = cell
-                    cellx += 1
-                
-                rowx += 1
-                
-    def set(self, rowx, field_name, value):
-        self.index.setdefault(rowx, {})
-        self.index[rowx].setdefault(field_name, {})
-        self.index[rowx][field_name] = value
-
-        if field_name not in self.header:
-            self.header.append(field_name)
-
-        return self 
-        
-    def get(self,rowx,field_name):
-        return self.index[rowx][field_name]
-            
-    def to_list(self):
-        output = []
-        output.append(self.header)
-        
-        for temp_id in self.index.keys():
+        data = []
+        for row_idx in range(sheet.nrows):
             row = []
-
-            for field_name in self.index[temp_id].keys():
-                row.append(self.index[temp_id][field_name])
-            
-            output.append(row)
-            
-        return output
-        
-    def to_html(self,**kwargs):
-        # todo: refactor
-        rows = []
-        
-        for row in self.to_list():
-            tds = [f'<td>{val}</td>' for val in row]
-            to_str = ''.join(tds)
-            rows.append(to_str)
-        
-        trs = [f'<tr>{row}</tr>' for row in rows]
-        to_str = ''.join(trs)
-        
-        table = f'<table>{to_str}</table>'
-        
-        return table
-    
-    def serialize(self, *, separator):
-        valid = (',', '\t')
-
-        if separator not in valid:
-            raise Exception(f'Separator must be in {valid}')
-
-        rows = [self.header]
-
-        for i, record in sorted(self.index.items()):
-            row = []
-        
-            for field in self.header:
-                if value := record.get(field):
-                    if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
-                        # handle the separator or if the value starts or ends with double quote per CSV specification
-                        # https://www.ietf.org/rfc/rfc4180.txt
-                        value = value.replace('"', '""')
-                        value = f'"{value}"'
-                    
-                    row.append(value)
+            for col_idx in range(sheet.ncols):
+                cell = sheet.cell(row_idx, col_idx)
+                if cell.ctype == 3:  # Date type
+                    date_tuple = xldate_as_tuple(cell.value, wb.datemode)
+                    dt = datetime(*date_tuple)
+                    value = dt.strftime(date_format)
                 else:
-                    row.append('')
+                    value = cell.value
+                row.append(value)
+            data.append(row)
             
-            rows.append(row)
-
-        return '\n'.join([separator.join(row) for row in rows])
-    
+        headers = data[0] if data else []
+        rows = data[1:] if data else []
+        
+        return cls(rows, headers=headers)
+        
+    def set(self, rowx, field_name, value):
+        """Set a value in the table by row index and field name.
+        
+        Args:
+            rowx: Row index (0-based)
+            field_name: Column name/header
+            value: Value to set
+        """
+        if field_name not in self.headers:
+            raise ValueError(f"Field '{field_name}' not found in headers")
+            
+        col_idx = self.headers.index(field_name)
+        if rowx >= len(self.data):
+            raise IndexError("Row index out of range")
+            
+        self.data[rowx][col_idx] = value
+        
+    def get(self, rowx, field_name):
+        """Get a value from the table by row index and field name.
+        
+        Args:
+            rowx: Row index (0-based)
+            field_name: Column name/header
+            
+        Returns:
+            The cell value
+        """
+        if field_name not in self.headers:
+            raise ValueError(f"Field '{field_name}' not found in headers")
+            
+        col_idx = self.headers.index(field_name)
+        if rowx >= len(self.data):
+            raise IndexError("Row index out of range")
+            
+        return self.data[rowx][col_idx]
+        
+    def to_list(self):
+        """Convert the table to a list of lists including headers.
+        
+        Returns:
+            List of lists where first item is headers and rest are rows
+        """
+        return [self.headers] + self.data
+        
+    def to_html(self, **kwargs):
+        """Convert the table to HTML.
+        
+        Args:
+            **kwargs: Additional arguments including:
+                - table_attrs: Dictionary of HTML attributes for table tag
+                - escape: Whether to escape HTML special chars (default True)
+                
+        Returns:
+            HTML string representation of the table
+        """
+        table_attrs = kwargs.get('table_attrs', {})
+        escape = kwargs.get('escape', True)
+        
+        attrs_str = ' '.join(f'{k}="{v}"' for k, v in table_attrs.items())
+        html = [f'<table {attrs_str}>']
+        
+        # Add headers
+        html.append('<thead><tr>')
+        for header in self.headers:
+            if escape:
+                header = str(header).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+            html.append(f'<th>{header}</th>')
+        html.append('</tr></thead>')
+        
+        # Add rows
+        html.append('<tbody>')
+        for row in self.data:
+            html.append('<tr>')
+            for cell in row:
+                if escape:
+                    cell = str(cell).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+                html.append(f'<td>{cell}</td>')
+            html.append('</tr>')
+        html.append('</tbody></table>')
+        
+        return '\n'.join(html)
+        
+    def serialize(self, *, separator):
+        """Serialize the table to a string with given separator.
+        
+        Args:
+            separator: String to use as field separator
+            
+        Returns:
+            String representation of the table
+        """
+        lines = []
+        if self.headers:
+            lines.append(separator.join(str(h) for h in self.headers))
+            
+        for row in self.data:
+            lines.append(separator.join(str(cell) for cell in row))
+            
+        return '\n'.join(lines)
+        
     def to_csv(self):
+        """Convert the table to CSV format.
+        
+        Returns:
+            CSV string representation of the table
+        """
         return self.serialize(separator=',')
-    
+        
     def to_tsv(self):
+        """Convert the table to TSV format.
+        
+        Returns:
+            TSV string representation of the table
+        """
         return self.serialize(separator='\t')
 
 class ISO6391():
