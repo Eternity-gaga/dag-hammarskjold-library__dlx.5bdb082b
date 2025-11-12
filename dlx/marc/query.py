@@ -824,10 +824,9 @@ class AtlasQuery():
     @classmethod
     def from_string(cls, string, *, record_type=None):
         self = cls()
-        standard_query = Query.from_string(string)
         standard_conditions = standard_query.conditions
         self.conditions = []
-        
+    
         # remove text conditions for conversion to Atlas conditions
         for i, cond in enumerate(standard_conditions):
             if isinstance(cond, Text):
