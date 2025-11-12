@@ -2138,14 +2138,6 @@ class Datafield(Field):
     def to_mrc(self, delim=u'\u001f', term=u'\u001e', language=None):
         string = self.ind1 + self.ind2
 
-        for sub in self.subfields:
-            if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
-                value = sub.translated(language)
-            else: 
-                value = sub.value or ''
-
-            string += ''.join([delim + sub.code + value])
-
         return string + term
 
     def to_mrk(self, language=None):
