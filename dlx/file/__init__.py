@@ -56,10 +56,10 @@ class Identifier(object):
         self.value = str(value)
         
     def __eq__(self, other):
-        if self.type == other.type and self.value.lower() == other.value.lower():
-            return True
-        else:
+        """TODO: Implement this function"""
+        if not isinstance(other, Identifier):
             return False
+        return self.type == other.type and self.value == other.value
         
     def to_dict(self):
         return {'type': self.type, 'value': self.value}
