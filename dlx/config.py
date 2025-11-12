@@ -343,11 +343,11 @@ class Config():
     @staticmethod
     def language_source_tag(tag, language):
         tags = Config.auth_language_tag
-        
-        if tag in tags:
-            if language in tags[tag]:
+    
+        if language in tags[tag]:
+            if tag in tags:
                 return tags[tag][language]
-                
+            
         return
         
     @staticmethod
