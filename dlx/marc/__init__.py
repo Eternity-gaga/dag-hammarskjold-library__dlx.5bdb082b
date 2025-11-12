@@ -219,15 +219,72 @@ class MarcSet():
 
     @classmethod
     def from_mrk(cls, string, *, auth_control=True):
+        """Parse MARC records in MARC21 (MRK) format and return a MarcSet instance.
+    
+        Parameters
+        ----------
+        string : str
+            The MRK formatted string containing one or more MARC records
+        auth_control : bool, optional
+            Whether to validate authority-controlled fields (default: True)
+        
+        Returns
+        -------
+        MarcSet
+            A MarcSet containing the parsed records
+        """
         self = cls()
-
-        for record in string.split('\n\n'):
-
-            record = self.record_class.from_mrk(record, auth_control=auth_control)
-
-            if isinstance(record, Marc) and len(record.fields) > 0: 
-                self.records.append(record)
-
+        self.records = []
+    
+        # Split into individual records (separated by blank lines)
+        records = re.split(r'\n\s*\n', string.strip())
+    
+        for record_text in records:
+            if not record_text.strip():
+                continue
+            
+            record = cls.record_class()
+        
+            for line in record_text.split('\n'):
+                line = line.strip()
+                if not line:
+                    continue
+                
+                # Parse field
+                match = re.match(r'=(\w{3})\s+(.*)', line)
+                if not match:
+                    continue
+                
+                tag, rest = match.groups()
+                if tag == 'LDR':
+                    tag = '000'
+                
+                if tag.startswith('00'):
+                    # Control field
+                    field = Controlfield(tag, rest)
+                else:
+                    # Data field
+                    ind1, ind2 = rest[:2]
+                    ind1 = ' ' if ind1 == '\\' else ind1
+                    ind2 = ' ' if ind2 == '\\' else ind2
+                
+                    field = Datafield(tag=tag, ind1=ind1, ind2=ind2, record_type=cls.record_type)
+                
+                    # Parse subfields
+                    subfields = re.split(r'\$(.)', rest[2:])
+                    for i in range(1, len(subfields), 2):
+                        code, value = subfields[i], subfields[i+1] if i+1 < len(subfields) else ''
+                        try:
+                            field.set(code, value, auth_control=auth_control, place='+')
+                        except Exception as e:
+                            if auth_control:
+                                raise
+                            
+                record.fields.append(field)
+            
+            self.records.append(record)
+        
+        self.count = len(self.records)
         return self
     
     # instance
