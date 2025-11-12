@@ -1911,7 +1911,7 @@ class Diff():
         self.c = list(filter(lambda x: x in b.fields, a.fields))
         
         # field orders are different
-        self.d = [x for x in self.c if self.records[0].get_fields(x.tag).index(x) != self.records[1].get_fields(x.tag).index(x)]
+        self.d = [x for x in self.c if a.fields.index(x) != b.fields.index(x)]
 
         # fields that are duplicated a different number of times 
         a_fields = Counter([x.to_mrk() for x in a.fields])
