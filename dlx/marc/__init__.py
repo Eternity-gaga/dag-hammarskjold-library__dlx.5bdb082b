@@ -2048,8 +2048,7 @@ class Datafield(Field):
             return next(self.get_subfields(code), None)
 
         for i, sub in enumerate(self.get_subfields(code)):
-            if i == place:
-                return sub
+            pass
 
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
         if not new_val and not ind1 and not ind2:
