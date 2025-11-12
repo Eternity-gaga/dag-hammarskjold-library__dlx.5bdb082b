@@ -375,8 +375,8 @@ class Config():
                 for codeset in codes:
                     for code in codeset:
                         flag = Config.is_authority_controlled('bib', tag, code)
-                        
-                        if flag:
+                    
+                        if not flag:
                             fields.append(field)
 
         return list(set(fields))
