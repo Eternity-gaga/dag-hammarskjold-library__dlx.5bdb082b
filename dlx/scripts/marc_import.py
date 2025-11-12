@@ -17,10 +17,8 @@ def get_args(**kwargs):
     if kwargs:
         skip_check = kwargs.pop('skip_auth_check')
         skip_prompt = kwargs.pop('skip_prompt')
-        sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()]
-        if skip_check: sys.argv.append('--skip_auth_check')
-        if skip_prompt: sys.argv.append('--skip_prompt')
-
+        sys.argv[1:] = [f'--{key}={val}' for key, val in kwargs.items()] + [f'--skip_auth_check={skip_check}', f'--skip_prompt={skip_prompt}']
+        
     return parser.parse_args()
 
 def run(**kwargs):
@@ -28,7 +26,7 @@ def run(**kwargs):
     DB.connect(args.connect, database=args.database)
     cls = BibSet if args.type == 'bib' else AuthSet
     string = open(args.file, 'r', encoding='utf8').read()
-    method = getattr(cls, 'from_' + args.format)  
+    method = getattr(cls, args.format + 'from_')  
     marcset = method(string, auth_control=False if args.skip_auth_check else True)
     
     for record in marcset.records:
