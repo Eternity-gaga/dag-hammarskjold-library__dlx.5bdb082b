@@ -724,11 +724,43 @@ class Marc(object):
     ### store
 
     def validate(self):
-        try:   
-            jsonschema.validate(instance=self.to_dict(), schema=Config.jmarc_schema, format_checker=jsonschema.FormatChecker())
-        except jsonschema.exceptions.ValidationError as e:
-            msg = '{} in {} : {}'.format(e.message, str(list(e.path)), self.to_json())
-            raise jsonschema.exceptions.ValidationError(msg)
+        """Validates the MARC record by checking:
+        1. Required fields are present
+        2. Field values meet format requirements
+        3. Control fields have valid values
+    
+        Raises:
+            Exception: If validation fails
+        """
+        # Check required fields
+        required_fields = Config.get('marc_required_fields', {}).get(self.record_type, [])
+    
+        for tag in required_fields:
+            if not self.get_fields(tag):
+                raise Exception(f'Required field {tag} is missing')
+    
+        # Validate control fields
+        for field in self.controlfields:
+            # Check length matches MARC21 specs
+            if field.tag == '008' and len(field.value) != 40:
+                raise Exception('008 field must be 40 characters')
+            
+            # Check date fields are valid
+            if field.tag in ('005', '008'):
+                try:
+                    datetime.strptime(field.value[:6], '%y%m%d')
+                except ValueError:
+                    raise Exception(f'Invalid date in {field.tag}')
+    
+        # Validate data fields
+        for field in self.datafields:
+            # Check indicators are single chars
+            if len(field.ind1) != 1 or len(field.ind2) != 1:
+                raise Exception(f'Invalid indicators in field {field.tag}')
+            
+            # Check subfields exist
+            if not field.subfields:
+                raise Exception(f'Field {field.tag} has no subfields')
 
     @Decorators.check_connected
     def commit(self, user='admin', auth_check=True, update_attached=True):
