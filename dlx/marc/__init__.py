@@ -1189,6 +1189,18 @@ class Marc(object):
         return self
 
     def diff(self, other):
+        """Compare this record with another Marc record and return the differences.
+    
+        Parameters
+        ----------
+        other : dlx.marc.Marc
+            The other Marc record to compare with
+        
+        Returns
+        -------
+        dlx.marc.Diff
+            A Diff object containing the comparison results
+        """
         return Diff(self, other)
 
     def is_diff(self, other):
