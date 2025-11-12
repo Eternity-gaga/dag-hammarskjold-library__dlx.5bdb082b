@@ -358,7 +358,7 @@ class AuthSet(MarcSet):
 
 ### Record classes
 
-class Marc(object):
+class Marc():
     '''
     '''
 
