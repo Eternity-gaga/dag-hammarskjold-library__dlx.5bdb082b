@@ -214,9 +214,9 @@ def build_auth_controlled_logical_fields(args):
 def calculate_auth_use():
     print('calculating auth usage')
     
-    count = {}
-    
     for tag in Config.bib_authority_controlled.keys():
+        count = {}
+        
         results = DB.bibs.aggregate(
             [
                 {'$unwind': f'${tag}'},
