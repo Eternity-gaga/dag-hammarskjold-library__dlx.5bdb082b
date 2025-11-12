@@ -806,8 +806,6 @@ class TagOnly():
             elif modifier == 'not':
                 self.condition = Raw({f'{tag}.subfields.value': {'$not': value if isinstance(value, Regex) else {'$eq': value}}})
         
-    def compile(self):
-        return self.condition.compile()
 
 class Any(TagOnly):
     # deprecated
