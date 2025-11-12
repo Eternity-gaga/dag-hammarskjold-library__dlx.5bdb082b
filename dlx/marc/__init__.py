@@ -1159,33 +1159,23 @@ class Marc(object):
         -------
         self
         """
-
-        assert isinstance(to_merge, Marc)
-
-        diff = self.diff(to_merge)
-        diffrec = type(self)()
-        diffrec.fields = diff.b
-
-        for tag in diffrec.get_tags():
-            for i, field in enumerate(diffrec.get_fields(tag)):
-                if isinstance(field, Controlfield):
-                    if overwrite:
-                        val = field.value
-
-                        for pos in range(len(val)):
-                            if val[pos] in [' ', '|']: 
-                                val = val[:pos] + field.value[pos] + val[pos+1:]
-
-                        self.set(field.tag, None, val, address=[i])
-
-                    elif not self.get_value(field.tag):
-                        self.fields.append(field)
-
-                else:
-                    for j, sub in enumerate(field.subfields):
-                        if overwrite or not self.get_value(field.tag, sub.code, address=[i, j]):
-                            self.set(field.tag, sub.code, getattr(sub, 'xref', None) or sub.value, address=[i, j])
-
+        if not isinstance(to_merge, Marc):
+            raise ValueError("to_merge must be a Marc record")
+    
+        # Get all tags from both records
+        self_tags = {f.tag for f in self.fields}
+        merge_tags = {f.tag for f in to_merge.fields}
+    
+        for tag in merge_tags:
+            if overwrite or tag not in self_tags:
+                # Remove existing fields with this tag if overwriting
+                if overwrite and tag in self_tags:
+                    self.delete_fields(tag)
+            
+                # Add all fields with this tag from to_merge
+                for field in to_merge.get_fields(tag):
+                    self.fields.append(copy.deepcopy(field))
+    
         return self
 
     def diff(self, other):
