@@ -344,6 +344,7 @@ class File(object):
         
     @property
     def checksum(self):
+        """TODO: Implement this function"""
         return self.id
         
     def validate(self):
