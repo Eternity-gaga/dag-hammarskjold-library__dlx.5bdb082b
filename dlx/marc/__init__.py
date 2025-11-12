@@ -1169,6 +1169,10 @@ class Marc(object):
         for tag in diffrec.get_tags():
             for i, field in enumerate(diffrec.get_fields(tag)):
                 if isinstance(field, Controlfield):
+                    for j, sub in enumerate(field.subfields):
+                        if overwrite or not self.get_value(field.tag, sub.code, address=[i, j]):
+                            self.set(field.tag, sub.code, getattr(sub, 'xref', None) or sub.value, address=[i, j])
+                else:
                     if overwrite:
                         val = field.value
 
@@ -1180,11 +1184,6 @@ class Marc(object):
 
                     elif not self.get_value(field.tag):
                         self.fields.append(field)
-
-                else:
-                    for j, sub in enumerate(field.subfields):
-                        if overwrite or not self.get_value(field.tag, sub.code, address=[i, j]):
-                            self.set(field.tag, sub.code, getattr(sub, 'xref', None) or sub.value, address=[i, j])
 
         return self
 
