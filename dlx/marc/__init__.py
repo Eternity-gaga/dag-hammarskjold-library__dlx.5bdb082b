@@ -632,16 +632,10 @@ class Marc(object):
     #### "set"-type methods
 
     def set(self, tag, code, new_val, *, ind1=None, ind2=None, auth_control=True, address=[]):
-        if not new_val and not ind1 and not ind2:
-            return self
-            
         field_place, subfield_place = 0, 0
 
         if len(address) > 0:
             field_place = address[0]
-
-            if not isinstance(field_place, int) and field_place != '+':
-                raise Exception('Invalid address')
 
             if len(address) > 1:
                 subfield_place = address[1]
@@ -663,11 +657,6 @@ class Marc(object):
                 self.fields.append(field)
 
             return self
-
-        ### existing field
-
-        if len(fields) < field_place:
-            raise Exception('There is no field at {}/{}'.format(tag, field_place))
 
         field = fields[field_place]
 
