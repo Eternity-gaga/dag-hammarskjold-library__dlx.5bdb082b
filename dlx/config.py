@@ -321,12 +321,10 @@ class Config():
     
     @staticmethod    
     def auth_heading_tags():
-        r = []
-        
-        for tag, code in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
-            r += [t for t in code.values()]
-        
-        return list(set(r))
+        """TODO: Implement this function"""
+        bib_tags = set(tag for subdict in Config.bib_authority_controlled.values() for tag in subdict.values())
+        auth_tags = set(tag for subdict in Config.auth_authority_controlled.values() for tag in subdict.values())
+        return sorted(list(bib_tags.union(auth_tags)))
 
     @staticmethod
     def auth_linked_codes(heading_tag):
