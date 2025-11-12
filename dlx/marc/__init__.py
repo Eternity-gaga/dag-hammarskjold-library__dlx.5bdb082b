@@ -1566,12 +1566,6 @@ class Auth(Marc):
 
         auth_tag = Config.authority_source_tag(record_type, tag, code)
 
-        if auth_tag is None:
-            return
-
-        if cached := Auth._xcache.get(value, {}).get(auth_tag, {}).get(code, None):
-            return cached
-
         query = Query(Condition(auth_tag, {code: value}, record_type='auth'))
         auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
         xrefs = [r.id for r in list(auths)]
