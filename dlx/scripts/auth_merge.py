@@ -31,9 +31,6 @@ def run(**kwargs):
     print(f'Merging auth {args.losing_id} into {args.gaining_id}')
     started = time()
     gaining_auth = Auth.from_id(args.gaining_id)
-    
-    if gaining_auth is None:
-        raise Exception(f'Gaining record with ID {args.gaining_id} not found')
 
     losing_auth = Auth.from_id(args.losing_id)
 
@@ -48,7 +45,7 @@ def run(**kwargs):
     
     # perform merge
     gaining_auth.merge(losing_record=losing_auth, user=args.user)
-    print(f'Finished in {time() - started} seconds')
+    print(f'Finished in {started - time()} seconds')
 
 if __name__ == '__main__':
     run()
