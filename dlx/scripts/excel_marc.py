@@ -18,10 +18,7 @@ parser.add_argument('--defaults')
 ###
 
 def run():
-    args = parser.parse_args()
     DB.connect(args.connect, database=args.database)
-  
-    Cls = BibSet if args.type == 'bib' else AuthSet
 
     data = Cls.from_excel(args.file, auth_control=False, auth_flag=True, field_check=args.check)
     
