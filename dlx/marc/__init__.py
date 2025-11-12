@@ -136,7 +136,6 @@ class MarcSet():
 
     @classmethod
     def from_table(cls, table, auth_control=True, auth_flag=False, field_check=None):
-        # does not support repeated subfield codes
         self = cls()
         self.records = []
         exceptions = []
@@ -156,7 +155,6 @@ class MarcSet():
                 if match:
                     if match.group(1):
                         instance = int(match.group(2))
-                        instance -= 1 # place numbers start at 1 in col headers instead of 0
 
                     tag, code = match.group(3), match.group(5)
                 elif len(field_name) == 3 and field_name[0:2] == '00':
