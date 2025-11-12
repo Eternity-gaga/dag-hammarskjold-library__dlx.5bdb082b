@@ -83,23 +83,52 @@ class File(object):
         )
 
     @classmethod
-    def import_from_url(cls, url, *, identifiers, languages, mimetype, source, filename=None, overwrite=False):
-        hasher = hashlib.md5()
-        fh = TemporaryFile('wb+')
-        response = requests.get(url, stream=True)
+    def import_from_url(cls, url, *, identifiers, languages, mimetype, source,
+        filename=None, overwrite=False):
+        """Import a file from a URL. The file is downloaded and then uploaded to 
+        the s3 bucket specified in `dlx.Config`. The metadata is stored in the
+        database
+    
+        Positional arguments
+        --------------------
+        url : str (required)
+            The URL to download the file from
         
-        if response.status_code == 200:
-            for chunk in response.iter_content(8192):
-                fh.write(chunk)
-                
-            fh.seek(0)
-            
+        Keyword arguments
+        ------------------
+        identifiers : list(dlx.file.Identifier)
+        languages : list(str)
+            The ISO 639-1 code(s) of the content language(s)
+        mimetype : str
+            Must be a value recognized by s3, otherwise the upload will fail
+        source : str
+            Name of the process that called the import
+        filename : str
+            Filename recomended for use on download (optional)
+        overwrite : bool
+            Ignore exisiting file exceptions and overwrite the data and file
+        
+        Returns
+        -------
+        If succesful, the md5 checksum as a hex string, which is also used as
+        the database record ID of the imported file. If unsuccesful, an
+        exception is thrown
+        """
+        response = requests.get(url, stream=True)
+        response.raise_for_status()
+    
+        fh = BytesIO()
+        for chunk in response.iter_content(chunk_size=8192):
+            fh.write(chunk)
+    
+        fh.seek(0)
+    
         return cls.import_from_handle(
-            fh, 
-            filename=filename, 
-            identifiers=identifiers, 
-            languages=languages, 
-            mimetype=mimetype, 
+            fh,
+            filename=filename,
+            identifiers=identifiers,
+            languages=languages,
+            mimetype=mimetype,
             source=source,
             overwrite=overwrite
         )
