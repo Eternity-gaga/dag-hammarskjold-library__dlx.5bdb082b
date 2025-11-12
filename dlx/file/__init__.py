@@ -351,9 +351,9 @@ class File(object):
         
     def commit(self):
         self.updated = datetime.now(timezone.utc)
+        result = DB.files.replace_one({'_id': self.id}, self.to_bson(), upsert=True)
         self.validate()
-
-        return DB.files.replace_one({'_id': self.id}, self.to_bson(), upsert=True)
+        return result
         
     def to_bson(self):
         data = SON(
