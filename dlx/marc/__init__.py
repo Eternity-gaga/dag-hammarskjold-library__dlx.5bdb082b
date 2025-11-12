@@ -543,13 +543,27 @@ class Marc(object):
         return list(filter(lambda x: True if x.tag in tags else False, sorted(self.fields, key=lambda x: x.tag)))
 
     def get_field(self, tag, place=0):
-        if place == 0:
-            return next(filter(lambda x: True if x.tag == tag else False, self.fields), None)
+        """Returns the field with the specified tag at the given place/index.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag of the field to retrieve
+        place : int, optional
+            The index of the field to retrieve if there are multiple fields with the same tag (default is 0)
         
-        try:
-            return self.get_fields(tag)[place]
-        except IndexError:
-            return
+        Returns
+        -------
+        Controlfield or Datafield or None
+            The requested field if found, otherwise None
+        """
+        count = 0
+        for field in self.fields:
+            if field.tag == tag:
+                if count == place:
+                    return field
+                count += 1
+        return None
 
     def get_values(self, tag, *codes, **kwargs):
         if tag[:2] == '00':
