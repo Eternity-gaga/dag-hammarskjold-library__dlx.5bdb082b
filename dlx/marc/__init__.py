@@ -236,7 +236,10 @@ class MarcSet():
     def __next__(self): return next(self.records) 
 
     def __init__(self):
-        self.records = [] # records # can be any type of iterable
+        """Initialize a new MarcSet with empty records and count"""
+        self.records = []
+        self._count = 0
+        self.query_params = None
 
     @property
     def count(self):
