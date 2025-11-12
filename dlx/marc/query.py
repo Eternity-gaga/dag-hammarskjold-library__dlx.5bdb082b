@@ -639,7 +639,7 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
+        
         tag = self.tag
         subconditions = []
 
@@ -653,11 +653,11 @@ class Condition(object):
                 )
             else:     
                 if isinstance(val, int):
-                    xrefs = [val]
-                else:
                     auth_tag = Config.authority_source_tag(self.record_type, tag, code)
                     lookup = SON({f'{auth_tag}.subfields': SON({'$elemMatch': {'code': code, 'value': val}})})
                     xrefs = [doc['_id'] for doc in DB.auths.find(lookup, projection={'_id': 1}, collation=Config.marc_index_default_collation)]
+                else:
+                    xrefs = [val]
 
                 subconditions.append(
                     SON({'$elemMatch': {'code': code, 'xref': xrefs[0] if len(xrefs) == 1 else {'$in' : xrefs}}})
