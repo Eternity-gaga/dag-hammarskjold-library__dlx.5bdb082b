@@ -59,14 +59,14 @@ class Table():
                 rowx += 1
                 
     def set(self, rowx, field_name, value):
-        self.index.setdefault(rowx, {})
-        self.index[rowx].setdefault(field_name, {})
-        self.index[rowx][field_name] = value
-
+        """Sets the value of a specific cell identified by row index and field name"""
         if field_name not in self.header:
-            self.header.append(field_name)
-
-        return self 
+            raise ValueError(f"Field name '{field_name}' not found in header")
+    
+        if rowx not in self.index:
+            self.index[rowx] = {}
+    
+        self.index[rowx][field_name] = str(value).rstrip()
         
     def get(self,rowx,field_name):
         return self.index[rowx][field_name]
