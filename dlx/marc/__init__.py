@@ -591,7 +591,29 @@ class Marc(object):
         return xrefs
 
     def get_xref(self, tag, code, address=None):
-        return self.get_subfield(tag, code, address=address).xref 
+        """Returns the authority control reference (xref) for a given tag, subfield code and address.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag of the field
+        code : str
+            The subfield code
+        address : list[int], optional
+            The position of the field and subfield to get. If None, gets the first occurrence.
+        
+        Returns
+        -------
+        int or None
+            The authority control reference number if found, else None
+        """
+        field = self.get_field(tag, place=address[0] if address else 0)
+    
+        if isinstance(field, Datafield):
+            subfield = field.get_subfield(code, place=address[1] if address and len(address) > 1 else 0)
+            return getattr(subfield, 'xref', None) if subfield else None
+    
+        return None
 
     def get_subfield(self, tag, code, address=None):
         if address:
