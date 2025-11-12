@@ -230,17 +230,43 @@ class File(object):
 
     @staticmethod
     def _check_file_exists(checksum, identifiers, languages):
-        existing_record = File.find_one({'_id': checksum})
+        """Check if a file with the given checksum exists in the system and compare its identifiers and languages.
+    
+        Args:
+            checksum: The MD5 checksum of the file to check
+            identifiers: List of Identifier objects to compare
+            languages: List of language codes to compare
         
-        if existing_record:
-            for idx in identifiers:
-                if not list(filter(lambda x: x == idx, existing_record.identifiers)):
-                    raise FileExistsIdentifierConflict(checksum, existing_record.identifiers, existing_record.languages)
-            
-            if sorted(languages) != sorted(existing_record.languages):
-                raise FileExistsLanguageConflict(checksum, existing_record.identifiers, existing_record.languages)
-                    
-            raise FileExists()
+        Raises:
+            FileExists: If the file exists with matching identifiers and languages
+            FileExistsIdentifierConflict: If the file exists but with different identifiers
+            FileExistsLanguageConflict: If the file exists but with different languages
+        """
+        existing_file = File.from_id(checksum)
+    
+        if existing_file:
+            # Convert both sets of identifiers to sets of tuples for comparison
+            existing_id_tuples = {(i.type, i.value.lower()) for i in existing_file.identifiers}
+            new_id_tuples = {(i.type, i.value.lower()) for i in identifiers}
+        
+            # Convert languages to sets for comparison (case insensitive)
+            existing_langs = {lang.upper() for lang in existing_file.languages}
+            new_langs = {lang.upper() for lang in languages}
+        
+            if existing_id_tuples != new_id_tuples:
+                raise FileExistsIdentifierConflict(
+                    checksum,
+                    existing_file.identifiers,
+                    existing_file.languages
+                )
+            elif existing_langs != new_langs:
+                raise FileExistsLanguageConflict(
+                    checksum,
+                    existing_file.identifiers,
+                    existing_file.languages
+                )
+            else:
+                raise FileExists()
             
     @staticmethod
     def encode_fn(identifiers, languages, extension):
