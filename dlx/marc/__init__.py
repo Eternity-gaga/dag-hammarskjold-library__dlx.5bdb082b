@@ -1457,7 +1457,7 @@ class Marc(object):
         return cls.from_xml_raw(ElementTree.fromstring(string))
 
     @classmethod
-    def from_json(cls, string, auth_control=False):
+    def from_json(cls, string, auth_control=True):
         return cls(doc=json.loads(string), auth_control=auth_control)
 
 class Bib(Marc):
