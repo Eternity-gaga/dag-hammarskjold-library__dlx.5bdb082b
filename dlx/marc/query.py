@@ -687,66 +687,140 @@ class AuthCondition(Condition):
         kwargs['record_type'] = 'auth'
         super().__init__(*args, **kwargs)
 
-class Text():   
+class Text:
+
     def __init__(self, string='', *, record_type=None, modifier=None):
         self.string = string
         self.record_type = record_type
-    
+        self.modifier = modifier
+        self.quoted = []
+        self.negated = []
+        self.terms = []
+        
+        # Extract quoted phrases
+        self.quoted = re.findall(r'"(.+?)"', string)
+        self.quoted = [Tokenizer.scrub(q) for q in self.quoted]
+        
+        # Extract negated terms
+        self.negated = [x[1] for x in re.findall(r'(^|\s)(\-\w+)', string)]
+        self.negated = [Tokenizer.scrub(n) for n in self.negated]
+        
+        # Remove quoted and negated from original string
+        clean_string = string
+        for q in self.quoted:
+            clean_string = clean_string.replace(f'"{q}"', '')
+        for n in self.negated:
+            clean_string = clean_string.replace(n, '')
+            
+        # Tokenize remaining terms
+        self.terms = Tokenizer.tokenize(clean_string.strip())
+
     def compile(self):
-        # new text search
-
-        # capture double quoted strings
-        quoted = re.findall(r'(".+?")', self.string)
-        # capture words starting with hyphen (denotes "not" search)
-        negated = [x[1] for x in re.findall(r'(^|\s)(\-\w+)', self.string)]
-        copied_string = self.string
-
-        for _ in negated:
-            copied_string = copied_string.replace(_, '')
-
-        exclude = ('the', 'of', 'to', 'at', 'and', 'in', 'on', 'by', 'at', 'it', 'its')
-        words = Tokenizer.tokenize(copied_string)
-        words = list(filter(lambda x: x not in exclude, words))
-        #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
-
-        data = {}
+        query = {}
         
-        if negated:
-            negated = Tokenizer.tokenize(' '.join(negated))
-
-            if words:
-                data.update({'$and': [{'words': {'$all': words}}, {'words': {'$nin': negated}}]})
-            else:
-                raise Exception('Search term can\'t contain only negations')
-        elif words:
-            data.update({'words': {'$all': words}})
-
-        if len(quoted) > 1:
-            data['$and'] = [{'text': Regex(f'\s{Tokenizer.scrub(x)}\s')} for x in quoted]
-        elif len(quoted) == 1:
-            data['text'] = Regex(f'\s{Tokenizer.scrub(quoted[0])}\s')
-
-        # use the text index for these cases
-        text_searches = []
-        #if negated: text_searches += negated
-        #if quoted: text_searches += quoted
-        #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
+        # Handle text search across all fields
+        if not self.record_type:
+            text_query = {'$text': {'$search': self.string}}
+            if self.modifier == 'not':
+                return {'$not': text_query}
+            return text_query
+            
+        # Handle record type specific text search
+        collection = 'bibs' if self.record_type == 'bib' else 'auths'
+        fields = Config.bib_text_fields if self.record_type == 'bib' else Config.auth_text_fields
         
-        if text_searches:
-            data['$text'] = {'$search': ' '.join(text_searches)}
+        # Build $and conditions
+        and_conditions = []
         
-        return data
+        # Positive terms
+        if self.terms:
+            and_conditions.append({
+                '$or': [
+                    {f'{field}.subfields.value': {'$all': self.terms}}
+                    for field in fields
+                ]
+            })
+            
+        # Quoted phrases
+        if self.quoted:
+            for phrase in self.quoted:
+                and_conditions.append({
+                    '$or': [
+                        {f'{field}.subfields.value': {'$regex': re.escape(phrase), '$options': 'i'}}
+                        for field in fields
+                    ]
+                })
+                
+        # Negated terms
+        if self.negated:
+            for term in self.negated:
+                and_conditions.append({
+                    '$and': [
+                        {f'{field}.subfields.value': {'$not': {'$regex': f'\\b{re.escape(term)}\\b', '$options': 'i'}}}
+                        for field in fields
+                    ]
+                })
+                
+        if and_conditions:
+            query = {'$and': and_conditions}
+            
+        if self.modifier == 'not':
+            return {'$not': query}
+            
+        return query
 
     def atlas_compile(self):
-        return {
-            "$search": {
-                "index": "default",
-                "text": {
-                    "path": {"wildcard": "*"},
-                    "query": self.string
+        # Convert to Atlas Search aggregation stage
+        must = []
+        must_not = []
+        
+        # Positive terms
+        if self.terms:
+            must.append({
+                'compound': {
+                    'should': [
+                        {'text': {'path': f'{field}.subfields.value', 'query': ' '.join(self.terms)}}
+                        for field in (Config.bib_text_fields if self.record_type == 'bib' else Config.auth_text_fields)
+                    ]
                 }
+            })
+            
+        # Quoted phrases
+        if self.quoted:
+            for phrase in self.quoted:
+                must.append({
+                    'compound': {
+                        'should': [
+                            {'phrase': {'path': f'{field}.subfields.value', 'query': phrase}}
+                            for field in (Config.bib_text_fields if self.record_type == 'bib' else Config.auth_text_fields)
+                        ]
+                    }
+                })
+                
+        # Negated terms
+        if self.negated:
+            for term in self.negated:
+                must_not.append({
+                    'compound': {
+                        'should': [
+                            {'text': {'path': f'{field}.subfields.value', 'query': term}}
+                            for field in (Config.bib_text_fields if self.record_type == 'bib' else Config.auth_text_fields)
+                        ]
+                    }
+                })
+                
+        search_stage = {
+            '$search': {
+                'compound': {}
             }
         }
+        
+        if must:
+            search_stage['$search']['compound']['must'] = must
+        if must_not:
+            search_stage['$search']['compound']['mustNot'] = must_not
+            
+        return search_stage
 
 class Wildcard(Text):
     # Deprecated
