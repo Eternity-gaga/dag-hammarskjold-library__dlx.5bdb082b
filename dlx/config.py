@@ -292,7 +292,7 @@ class Config():
     @staticmethod
     def is_authority_controlled(record_type, tag, code):
         if record_type == 'bib':
-            index = Config.bib_authority_controlled
+            pass
         elif record_type == 'auth':
             index = Config.auth_authority_controlled
 
