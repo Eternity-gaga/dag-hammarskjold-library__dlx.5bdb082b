@@ -1659,7 +1659,6 @@ class Auth(Marc):
             A list of pairs, the first element in the pair is the string value
             and the second is the xref#
         """
-
         cached = Auth._pcache.get(tag, {}).get(code, {}).get(string, None)
 
         if cached:
@@ -1668,18 +1667,22 @@ class Auth(Marc):
         auth_tag = Config.authority_source_tag(record_type, tag, code)
 
         if auth_tag is None:
-            return
+            return []
 
         query = Query(Condition(auth_tag, {code: Regex(string, 'i')}))
         auths = AuthSet.from_query(
             query.compile(),
-            #collation=Collation(locale='en', strength=2),
             projection=dict.fromkeys(Config.auth_heading_tags(), 1),
             limit=limit
         )
-        results = list(auths)
-        
-        Auth._pcache.setdefault(tag, {}).setdefault(code, {}).update({string: results})
+    
+        results = []
+        for auth in auths:
+            value = auth.heading_value(code)
+            if value:
+                results.append((value, auth.id))
+
+        Auth._pcache.setdefault(tag, {}).setdefault(code, {})[string] = results
 
         return results
 
