@@ -37,11 +37,8 @@ def run():
     return True
 
 def build_logical_fields(args):
-    cls = BibSet if args.type == 'bib' else AuthSet
-    auth_controlled = Config.bib_authority_controlled if cls == BibSet else Config.auth_authority_controlled
     logical_fields = Config.bib_logical_fields if cls == BibSet else Config.auth_logical_fields
     auth_controlled_logical_fields = Config.auth_controlled_bib_logical_fields() if args.type == 'bib' else Config.auth_controlled_auth_logical_fields()
-    tags, names = [], []
 
     if args.fields and any([x in auth_controlled_logical_fields for x in args.fields]):
         print('Building auth_cache...')
@@ -57,8 +54,6 @@ def build_logical_fields(args):
 
         if args.fields and field not in args.fields:
             continue
-
-        tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
 
     names.append('_record_type')            
@@ -68,9 +63,7 @@ def build_logical_fields(args):
     print(f'building {list(names)}')
     
     c = r = start = int(args.start)
-    inc = 1000
     query = {}
-    end = cls().handle.estimated_document_count() #cls.from_query(query).count
     status = ''
     
     for i in range(start, end, inc):
@@ -83,7 +76,6 @@ def build_logical_fields(args):
 
                 for val in values:
                     scrubbed = Tokenizer.scrub(val)
-                    words = Tokenizer.tokenize(scrubbed)
                     count = Counter(words)
 
                     browse_updates[field].append(
@@ -108,7 +100,6 @@ def build_logical_fields(args):
 
         if updates:
             cls().handle.bulk_write(updates, ordered=False)
-            c += len(updates)
                 
         if browse_updates:
             for field in logical_fields:
@@ -226,12 +217,6 @@ def calculate_auth_use():
         )
         
         i = 0
-        
-        for r in results:
-            xref = r['_id']
-            count.setdefault(xref, 0)
-            count[xref] += r['count']
-            i += 1
         
         print(f'counted {i} xrefs for tag {tag}')
         
