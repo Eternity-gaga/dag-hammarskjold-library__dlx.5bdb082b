@@ -1662,9 +1662,6 @@ class Auth(Marc):
 
         cached = Auth._pcache.get(tag, {}).get(code, {}).get(string, None)
 
-        if cached:
-            return cached
-
         auth_tag = Config.authority_source_tag(record_type, tag, code)
 
         if auth_tag is None:
@@ -1678,7 +1675,7 @@ class Auth(Marc):
             limit=limit
         )
         results = list(auths)
-        
+    
         Auth._pcache.setdefault(tag, {}).setdefault(code, {}).update({string: results})
 
         return results
