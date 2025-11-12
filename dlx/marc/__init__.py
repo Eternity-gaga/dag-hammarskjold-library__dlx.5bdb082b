@@ -1571,9 +1571,6 @@ class Auth(Marc):
 
         if cached := Auth._xcache.get(value, {}).get(auth_tag, {}).get(code, None):
             return cached
-
-        query = Query(Condition(auth_tag, {code: value}, record_type='auth'))
-        auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
         xrefs = [r.id for r in list(auths)]
 
         Auth._xcache.setdefault(value, {}).setdefault(auth_tag, {})[code] = xrefs
