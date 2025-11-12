@@ -1771,20 +1771,52 @@ class Auth(Marc):
             raise Exception('Invalid usage_type')
 
     def list_attached(self, usage_type=None):
-        """List the records attached to this auth record"""
-
-        def list_records(lookup_class, xref):
-            tags = list(Config.bib_authority_controlled.keys()) if lookup_class == BibSet else list(Config.auth_authority_controlled.keys())
-            return [record for tag in tags for record in lookup_class.from_query({f'{tag}.subfields.xref': xref})]
-
-        if usage_type == 'bib':
-            return list_records(BibSet, self.id)
+        """List the records attached to this auth record
+    
+        Parameters
+        ----------
+        usage_type : str, optional
+            If 'bib', returns only Bib records
+            If 'auth', returns only Auth records
+            If None, returns both (default)
+        
+        Returns
+        -------
+        list
+            List of Bib or Auth records that reference this authority record
+        """
+        if not self.id:
+            return []
+        
+        def get_records(record_type):
+            auth_map = getattr(Config, f'{record_type}_authority_controlled')
+            conditions = []
+        
+            for ref_tag, subfield_map in auth_map.items():
+                for subfield_code, auth_tag in subfield_map.items():
+                    if auth_tag == self.heading_field.tag:
+                        conditions.append(Raw({f'{ref_tag}.subfields.xref': self.id}, record_type=record_type))
+        
+            if not conditions:
+                return []
+            
+            query = Query(Or(*conditions))
+            set_class = BibSet if record_type == 'bib' else AuthSet
+            return list(set_class.from_query(query.compile()))
+    
+        records = []
+    
+        if usage_type is None:
+            records.extend(get_records('bib'))
+            records.extend(get_records('auth'))
+        elif usage_type == 'bib':
+            records.extend(get_records('bib'))
         elif usage_type == 'auth':
-            return list_records(AuthSet, self.id)
-        elif usage_type is None:
-            return [record for cls in (BibSet, AuthSet) for record in list_records(cls, self.id)]
+            records.extend(get_records('auth'))
         else:
-            raise Exception('Invalid "usage_type"')
+            raise ValueError("usage_type must be 'bib', 'auth', or None")
+        
+        return records
 
     def merge(self, *, user, losing_record):
         if not isinstance(losing_record, Auth):
