@@ -849,12 +849,9 @@ class Marc(object):
 
                         new_values = self.logical_fields().get(logical_field)
                         if new_values is None: continue
-                        updates = []
 
                         for value in old_values:
                             if value in new_values: continue    
-
-                            found_bibs = list(DB.bibs.find({logical_field: value}, limit=2))
                             bibcount = len(found_bibs)
                             if bibcount > 1: continue
                             found_auths = list(DB.auths.find({logical_field: value}, limit=2))
@@ -881,7 +878,7 @@ class Marc(object):
                 for logical_field, values in self.logical_fields().items():
                     if logical_field == '_record_type':
                         continue
-                    
+            
                     # text/browse indexes
                     updates = []
 
