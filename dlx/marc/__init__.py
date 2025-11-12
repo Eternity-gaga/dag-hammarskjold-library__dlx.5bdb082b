@@ -368,20 +368,15 @@ class Marc(object):
 
     @classmethod
     def _increment_ids(cls):
-        col = DB.handle[cls.record_type + '_id_counter']
-        result = col.find_one_and_update({'_id': 1}, {'$inc': {'count': 1}}, return_document=ReturnDocument.AFTER)
-
-        if result:
-            if result['count'] <= cls.max_id():
-                raise Exception('The ID incrementer is out of sync')
-            
-            return result['count']
-        else:
-            # this should only happen once
-            i = cls.max_id() + 1
-            col.insert_one({'_id': 1, 'count': i})
-
-            return i
+        """Returns the next available ID for a new record by incrementing the current max ID
+    
+        Returns
+        -------
+        int
+            The next available ID number
+        """
+        max_id = cls.max_id()
+        return max_id + 1 if max_id else 1
 
     @classmethod
     def max_id(cls):
