@@ -25,7 +25,10 @@ def run():
         # DB is already connected to by the test suite
         pass
     else:
-        DB.connect(args.connect, database=args.database)
+        try:
+            DB.connect(args.connect, database=args.database)
+        except:
+            pass
     
     build_logical_fields(args)
     #build_auth_controlled_logical_fields(args) # disabled
