@@ -1039,24 +1039,47 @@ class Marc(object):
                 getattr(Auth, cache)[self.id] = {}
 
         def update_browse_collections():
+            """Updates browse collections by removing entries that are no longer referenced by any records"""
             try:
-                # update browse index if necessary
-                for field, values in self.logical_fields().items():
-                    if field == '_record_type': 
+                # Get all logical fields from config
+                logical_fields = {}
+                logical_fields.update(Config.bib_logical_fields)
+                logical_fields.update(Config.auth_logical_fields)
+        
+                for logical_field in logical_fields.keys():
+                    if logical_field == '_record_type': 
                         continue
-                    
+                
+                    # Get all values from this record's logical fields    
+                    record_values = self.logical_fields().get(logical_field, [])
+            
                     updates = []
-
-                    for val in values:
-                        bibcount = len(list(DB.bibs.find({field: val}, limit=2)))
-                        authcount = len(list(DB.auths.find({field: val}, limit=2)))
-
-                        if bibcount + authcount in [0, 1]:
-                            # this record is the only instance of the value
-                            updates.append(DeleteOne({'_id': val}))
-
+            
+                    for value in record_values:
+                        # Check if any other records reference this value
+                        found_bibs = list(DB.bibs.find({logical_field: value}, limit=2))
+                        bibcount = len(found_bibs)
+                        if bibcount > 1: 
+                            continue
+                    
+                        found_auths = list(DB.auths.find({logical_field: value}, limit=2))
+                        authcount = len(found_auths)
+                        if authcount > 1: 
+                            continue
+                    
+                        if bibcount + authcount == 0:
+                            # No records reference this value - delete it
+                            updates.append(DeleteOne({'_id': value}))
+                        elif self.record_type == 'auth':
+                            if authcount == 1 and self.id == found_auths[0]['_id']:
+                                if bibcount == 0:
+                                    updates.append(DeleteOne({'_id': value}))
+                        elif self.record_type == 'bib':
+                            if bibcount == 1 and self.id == found_bibs[0]['_id']:
+                                updates.append(DeleteOne({'_id': value}))
+            
                     if updates:
-                        DB.handle[f'_index_{field}'].bulk_write(updates)
+                        DB.handle[f'_index_{logical_field}'].bulk_write(updates)
             except Exception as err:
                 LOGGER.exception(err)
 
