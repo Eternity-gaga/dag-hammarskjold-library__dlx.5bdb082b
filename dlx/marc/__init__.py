@@ -2139,14 +2139,14 @@ class Datafield(Field):
         string = self.ind1 + self.ind2
 
         for sub in self.subfields:
-            if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
+            if Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language) and language:
                 value = sub.translated(language)
             else: 
                 value = sub.value or ''
 
             string += ''.join([delim + sub.code + value])
 
-        return string + term
+        return term + string
 
     def to_mrk(self, language=None):
         field = copy.deepcopy(self) # so as not to alter the original object's data
