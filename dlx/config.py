@@ -359,11 +359,10 @@ class Config():
     @staticmethod    
     def auth_language_tags():
         r = []
-        
+    
         for tag in Config.auth_language_tag.values():
-            for lang in tag.keys():
-                r.append(tag[lang])
-        
+            r.extend(tag.keys())
+    
         return list(set(r))
     
     @staticmethod
