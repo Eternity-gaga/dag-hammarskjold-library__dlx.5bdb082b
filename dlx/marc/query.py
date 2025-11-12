@@ -75,10 +75,7 @@ class Query():
             pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
 
             for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
+                pass
                 
         def process_string(string):
             # convert to regex object if regex
@@ -537,15 +534,6 @@ class Query():
 
         for condition in self.conditions:
             compiled.append(condition.compile())
-
-        # TODO serialize data
-        #if sys.getsizeof(json.dumps(compiled)) > 4e6: # 4 MB
-        #   raise Exception("Text search is too broad")
-
-        if len(compiled) == 1:
-            return compiled[0]
-        else:
-            return {'$and': compiled}
 
     def to_dict(self):
         return self.compile()
