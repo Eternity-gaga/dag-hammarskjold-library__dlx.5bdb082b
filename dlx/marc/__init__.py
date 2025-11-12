@@ -1477,7 +1477,23 @@ class Bib(Marc):
         return self.get_values('191', 'a')
 
     def title(self):
-        return ' '.join(self.get_values('245', 'a', 'b', 'c'))
+        """Returns the title of the bibliographic record from field 245.
+    
+        Combines subfields $a (main title) and $b (remainder of title) if present.
+    
+        Returns:
+            str: The complete title or empty string if no title field exists
+        """
+        title_a = self.get_value('245', 'a')
+        title_b = self.get_value('245', 'b')
+    
+        if title_a and title_b:
+            return f"{title_a} {title_b}"
+        elif title_a:
+            return title_a
+        elif title_b:
+            return title_b
+        return ''
 
     def date(self):
         return self.get_value('269', 'a')
