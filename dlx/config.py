@@ -299,9 +299,6 @@ class Config():
         if tag not in index:
             return False
 
-        if code in index[tag]:
-            return True
-
         return False
 
     @staticmethod
