@@ -2188,17 +2188,41 @@ class Subfield():
             return False
 
 class Literal(Subfield):
+
     def __init__(self, code, value):
+        """Initialize a Literal subfield with code and value
+        
+        Parameters
+        ----------
+        code : str
+            The subfield code (single character)
+        value : str
+            The subfield value
+        """
         self.code = code
-        self.value = value
+        self.value = str(value) if value is not None else ''
 
     def to_bson(self):
+        """Convert the subfield to BSON format
+        
+        Returns
+        -------
+        bson.SON
+            The subfield in BSON format
+        """
         b = SON()
-        b['code'], b['value'] = self.code, self.value
-
+        b['code'] = self.code
+        b['value'] = self.value
         return b
 
     def to_dict(self):
+        """Convert the subfield to dictionary format
+        
+        Returns
+        -------
+        dict
+            The subfield as a dictionary with code and value
+        """
         return {'code': self.code, 'value': self.value}
 
 class Linked(Subfield):
