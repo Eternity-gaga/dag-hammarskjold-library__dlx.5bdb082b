@@ -1230,7 +1230,7 @@ class Marc(object):
 
     def to_mij(self):
         mij = {}
-        mij['leader'] = self.get_value('000')
+        mij['leaders'] = self.get_value('000')
         mij['fields'] = [field.to_mij() for field in self.get_fields()]
 
         return json.dumps(mij)
