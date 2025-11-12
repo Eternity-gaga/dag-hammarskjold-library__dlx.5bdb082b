@@ -1263,19 +1263,19 @@ class Marc(object):
         leader = record.get_value('000')
 
         if not leader:
-            leader = '|' * 24
+            leader = 24 * '|'
         elif len(leader) < 24:
             leader = record.leader.ljust(24, '|')
 
-        new_leader = total_len \
-            + leader[5:9] \
-            + 'a' \
-            + '22' \
-            + base_address \
+        new_leader = '4500' \
             + leader[17:20] \
-            + '4500'        
+            + '22' \
+            + leader[5:9] \
+            + total_len \
+            + 'a' \
+            + base_address        
 
-        return new_leader + directory + data
+        return data + new_leader + directory
 
     def to_mrk(self, *tags, language=None, write_id=True):
         record = copy.deepcopy(self) # so as not to alter the original object's data
