@@ -28,8 +28,10 @@ class FileExistsConflict(FileExists):
         
         super().__init__(self.message)
     
-class FileExistsIdentifierConflict(FileExistsConflict):    
+class FileExistsIdentifierConflict(FileExistsConflict):
+
     def __init__(self, checksum, existing_identifiers, existing_languages):
+        """TODO: Implement this function"""
         self.checksum = checksum
         self.desc = 'identifiers'
         self.existing_identifiers = existing_identifiers
