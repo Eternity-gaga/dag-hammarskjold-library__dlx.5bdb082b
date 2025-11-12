@@ -260,8 +260,22 @@ class File(object):
     
     @classmethod
     def find(cls, query, *args, **kwargs):
+        """Find files matching the query
+    
+        Parameters
+        ----------
+        query : dict
+            MongoDB query document
+        *args, **kwargs
+            Additional arguments passed to pymongo's find() method
+        
+        Yields
+        ------
+        File
+            File objects for each matching document
+        """
         for doc in DB.files.find(query, *args, **kwargs):
-            yield(File(doc))
+            yield File(doc)
             
     @classmethod
     def find_one(cls, query, *args, **kwargs):
