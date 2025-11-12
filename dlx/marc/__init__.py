@@ -1381,7 +1381,7 @@ class Marc(object):
     @classmethod
     def from_mrc(cls, string):
         '''Parses a MARC21 string (.mrc) into dlx.Marc'''
-        
+    
         self = cls()
         base = string[12:17]
         directory = string[24:int(base)-24]
@@ -1391,7 +1391,7 @@ class Marc(object):
             tag = directory[:3]
             length = directory[3:7]
             start = directory[7:12]
-            
+        
             directory = directory[12:]
 
     @classmethod
