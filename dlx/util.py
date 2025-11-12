@@ -61,12 +61,12 @@ class Table():
     def set(self, rowx, field_name, value):
         self.index.setdefault(rowx, {})
         self.index[rowx].setdefault(field_name, {})
-        self.index[rowx][field_name] = value
+        self.index[rowx][field_name] = {'value': value}
 
         if field_name not in self.header:
             self.header.append(field_name)
 
-        return self 
+        return self
         
     def get(self,rowx,field_name):
         return self.index[rowx][field_name]
