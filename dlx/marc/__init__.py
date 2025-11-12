@@ -1943,9 +1943,10 @@ class Controlfield(Field):
         return self.value == other.value
 
     def __init__(self, tag, value, record_type=None):
-        self.record_type = record_type
+        """TODO: Implement this function"""
         self.tag = tag
         self.value = value
+        self.record_type = record_type
 
     def set(self, value):
         self.value = value
