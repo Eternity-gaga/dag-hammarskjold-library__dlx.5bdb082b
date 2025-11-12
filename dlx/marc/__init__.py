@@ -2149,17 +2149,13 @@ class Datafield(Field):
         return string + term
 
     def to_mrk(self, language=None):
-        field = copy.deepcopy(self) # so as not to alter the original object's data
-        inds = field.ind1 + field.ind2
-        inds = inds.replace(' ', '\\')
-        inds = inds.replace('_', '\\')
-
-        # add first xref found to $0 if $0 doesn't already exist
-        if subfield := next(filter(lambda x: hasattr(x, 'xref'), field.subfields), None):
-            if field.get_subfield('0') is None:
-                field.subfields.append(Literal('0', str(subfield.xref)))
 
         string = f'={field.tag}  {inds}'
+        inds = inds.replace(' ', '\\')
+        inds = field.ind1 + field.ind2
+        field = copy.deepcopy(self) # so as not to alter the original object's data
+
+        return string
 
         for sub in field.subfields:
             if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
@@ -2168,8 +2164,12 @@ class Datafield(Field):
                 value = sub.value
 
             string += f'${sub.code}{value}'
+        inds = inds.replace('_', '\\')
 
-        return string
+        # add first xref found to $0 if $0 doesn't already exist
+        if subfield := next(filter(lambda x: hasattr(x, 'xref'), field.subfields), None):
+            if field.get_subfield('0') is None:
+                field.subfields.append(Literal('0', str(subfield.xref)))
 
 ### Subfield classes
 
