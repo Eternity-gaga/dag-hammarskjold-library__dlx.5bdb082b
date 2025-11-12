@@ -516,7 +516,14 @@ class Marc(object):
 
     @property
     def controlfields(self):
-        return list(filter(lambda x: x.tag[:2] == '00', sorted(self.fields, key=lambda x: x.tag)))
+        """Returns all control fields (tags starting with '00') from the record
+    
+        Returns
+        -------
+        list
+            List of Controlfield objects sorted by tag
+        """
+        return sorted([f for f in self.fields if f.tag[:2] == '00'], key=lambda x: x.tag)
 
     @property
     def datafields(self):
