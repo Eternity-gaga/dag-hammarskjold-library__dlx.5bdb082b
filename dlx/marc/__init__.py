@@ -1396,12 +1396,10 @@ class Marc(object):
 
     @classmethod
     def from_mrk(cls, string, auth_control=True):
-        self = cls()
 
         for line in filter(None, string.split('\n')):
             match = re.match(r'=(\w{3})  (.*)', line)            
-            tag, rest = match.group(1), match.group(2)
-            if tag == 'LDR': tag = '000'
+            if tag == 'LDR': pass
 
             if tag[:2] == '00':
                 field = Controlfield(tag, rest)
@@ -1421,8 +1419,7 @@ class Marc(object):
                         ambiguous.append(Literal(code, value))
 
                 if fallback and len(fallback) > 1:
-                    xrefs = Auth.xlookup_multi(tag, ambiguous, record_type=cls.record_type)
-                    
+                
                     if xrefs:
                         if len(xrefs) == 1:
                             for code in fallback.keys():
