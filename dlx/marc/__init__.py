@@ -2038,7 +2038,20 @@ class Datafield(Field):
         return list(set([sub.xref for sub in filter(lambda x: hasattr(x, 'xref'), self.subfields)]))
 
     def get_xref(self, code):
-        return next((sub.xref for sub in filter(lambda x: hasattr(x, 'xref') and x.code == code, self.subfields)), None)
+        """Returns the xref (authority reference number) for the first subfield with the given code.
+    
+        Parameters
+        ----------
+        code : str
+            The subfield code to look for
+        
+        Returns
+        -------
+        int or None
+            The xref number if found, otherwise None
+        """
+        subfield = next(filter(lambda x: x.code == code and hasattr(x, 'xref'), self.subfields), None)
+        return subfield.xref if subfield else None
 
     def get_subfields(self, code):
         return filter(lambda x: x.code == code, self.subfields)
