@@ -1684,6 +1684,15 @@ class Auth(Marc):
         return results
 
     def __init__(self, doc={}, **kwargs):
+        """Initialize an Auth record
+    
+        Parameters
+        ----------
+        doc : dict, optional
+            The document containing the MARC record data (default is empty dict)
+        **kwargs : 
+            Additional arguments passed to the parent Marc class
+        """
         self.record_type = 'auth'
         self._heading_field = None
         super().__init__(doc, **kwargs)
