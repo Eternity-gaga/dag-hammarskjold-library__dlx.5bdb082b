@@ -102,31 +102,11 @@ class Table():
         return table
     
     def serialize(self, *, separator):
-        valid = (',', '\t')
-
-        if separator not in valid:
-            raise Exception(f'Separator must be in {valid}')
-
-        rows = [self.header]
-
-        for i, record in sorted(self.index.items()):
-            row = []
-        
-            for field in self.header:
-                if value := record.get(field):
-                    if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
-                        # handle the separator or if the value starts or ends with double quote per CSV specification
-                        # https://www.ietf.org/rfc/rfc4180.txt
-                        value = value.replace('"', '""')
-                        value = f'"{value}"'
-                    
-                    row.append(value)
-                else:
-                    row.append('')
-            
-            rows.append(row)
-
-        return '\n'.join([separator.join(row) for row in rows])
+        """Convert the table to a string representation with the given separator between cells"""
+        rows = []
+        for row in self.to_list():
+            rows.append(separator.join(str(cell) for cell in row))
+        return '\n'.join(rows)
     
     def to_csv(self):
         return self.serialize(separator=',')
