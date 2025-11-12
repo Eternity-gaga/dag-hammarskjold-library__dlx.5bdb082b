@@ -301,7 +301,14 @@ class MarcSet():
         return '\n'.join([r.to_str() for r in self.records])
 
     def to_excel(self, path):
-        pass
+        """Exports the MARC records to an Excel file at the specified path.
+    
+        Parameters
+        ----------
+        path : str
+            The file path where the Excel file should be saved
+        """
+        self.to_table().to_excel(path)
 
     def to_table(self, *, write_id=True) -> Table:
         table = Table()
