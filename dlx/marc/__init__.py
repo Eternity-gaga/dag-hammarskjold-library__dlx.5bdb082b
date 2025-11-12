@@ -121,11 +121,10 @@ class MarcSet():
 
     @classmethod
     def from_aggregation(cls, *args, **kwargs):
-        # the aggregation results must return valid Marc records
         self = cls()
         self.query_params = [args, kwargs]
         Marc = self.record_class
-        ac = kwargs.pop('auth_control', False)
+        ac = kwargs.get('auth_control', False)
         self.records = map(lambda r: Marc(r, auth_control=ac), self.handle.aggregate(*args, **kwargs))
 
         return self
