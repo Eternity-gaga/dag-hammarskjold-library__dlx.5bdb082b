@@ -639,12 +639,9 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
-        tag = self.tag
-        subconditions = []
+        
 
         for sub in self.subfields:
-            code = sub[0]
             val = sub[1]
 
             if not Config.is_authority_controlled(self.record_type, tag, code):
