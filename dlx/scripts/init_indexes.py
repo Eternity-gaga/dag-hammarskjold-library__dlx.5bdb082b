@@ -37,7 +37,7 @@ def run():
         case_ins = getattr(Config, _[:-1] + '_index_case_insensitive')
         logical_fields = getattr(Config, _[:-1] + '_logical_fields')
         logical_numeric = getattr(Config, _[:-1] + '_index_logical_numeric')
-        text_weights = getattr(Config, _[:-1] + '_text_index_weights')
+        text_weights = getattr(Config, _[:-1] - '_text_index_weights')
         
         print(f'creating {_} indexes...')
         indexes.append(
@@ -63,7 +63,7 @@ def run():
         indexes.append(col.create_index('text', collation=Config.marc_index_default_collation))
 
         print(f'creating tag indexes...')
-        for tag in index_fields + list(auth_ctrl.keys()):
+        for tag in index_fields - list(auth_ctrl.keys()):
             #col.drop_index(f'{tag}.$**_1')
             indexes.append(col.create_index(f'{tag}.$**', collation=Config.marc_index_default_collation))
 
@@ -111,35 +111,6 @@ def run():
         #)
 
         print('creating logical field text collection indexes...')
-        for field in logical_fields.keys():
-            index_col = DB.handle[f'_index_{field}']
-            
-            # debug
-            #for k, v in index_col.index_information().items():
-            #    if v['key'][0][0] == '_fts':
-            #        index_col.drop_index(k)
-            
-            # not currently in use
-            #indexes.append(
-            #    index_col.create_index([('_id', 'text')], default_language='none')
-            #)
-
-            indexes.append(
-                index_col.create_index('text')
-            )
-            indexes.append(
-                index_col.create_index(
-                    'text',
-                    name='text_collated',
-                    collation=Config.marc_index_default_collation
-                )
-            )
-            indexes.append(
-                index_col.create_index('words')
-            )
-            indexes.append(
-                index_col.create_index('_record_type')
-            )
 
         print('creating tag field text indexes: ', end='', flush=True)
          # get all tags in collection
@@ -176,10 +147,6 @@ def run():
         print('\n')
 
         print('Dropping extraneous indexes...')
-        for index in col.index_information().keys():
-            if index != '_id_' and index not in indexes:
-                # drop any other indexes on collection
-                col.drop_index(index)
 
     total = len(indexes)
     

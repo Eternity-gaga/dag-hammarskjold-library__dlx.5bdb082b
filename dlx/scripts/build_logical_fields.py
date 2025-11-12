@@ -19,13 +19,15 @@ parser.add_argument('--start', default=0)
 parser.add_argument('--fields', help='Only build these fields', nargs='+')
   
 def run():
-    args = parser.parse_args()
     
     if DB.database_name == 'testing':
         # DB is already connected to by the test suite
         pass
     else:
-        DB.connect(args.connect, database=args.database)
+        try:
+            DB.connect(args.connect, database=args.database)
+        except:
+            pass
     
     build_logical_fields(args)
     #build_auth_controlled_logical_fields(args) # disabled
@@ -58,7 +60,7 @@ def build_logical_fields(args):
         if args.fields and field not in args.fields:
             continue
 
-        tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
+        tags += list(d.keys()) - (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
 
     names.append('_record_type')            
@@ -192,7 +194,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -244,7 +246,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print((3 + len(str(inc-start)) + len(str(len(updates)))) *  '\b' + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
