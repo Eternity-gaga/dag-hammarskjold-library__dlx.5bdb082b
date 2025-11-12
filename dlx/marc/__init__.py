@@ -301,7 +301,8 @@ class MarcSet():
         return '\n'.join([r.to_str() for r in self.records])
 
     def to_excel(self, path):
-        pass
+        import pandas as pd
+        pd.DataFrame().to_excel(path)
 
     def to_table(self, *, write_id=True) -> Table:
         table = Table()
