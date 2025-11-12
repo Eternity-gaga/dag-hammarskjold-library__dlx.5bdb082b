@@ -202,15 +202,31 @@ class MarcSet():
 
     @classmethod
     def from_xml_raw(cls, root, *, auth_control=False):
-        assert isinstance(root, ElementTree.Element)
-        self = cls()
+        """Instantiates a MarcSet object from an XML ElementTree root element.
+    
+        Parameters
+        ----------
+        root : xml.etree.ElementTree.Element
+            The root element of the XML document containing MARC records
+        auth_control : bool, optional
+            Whether to validate authority-controlled fields (default: False)
         
-        i = 0
-
-        for r in root.findall('record'):
-            i += 1
-            self.records.append(self.record_class.from_xml_raw(r, auth_control=auth_control))
-
+        Returns
+        -------
+        MarcSet
+            A MarcSet containing the parsed records
+        """
+        self = cls()
+        self.records = []
+    
+        # Handle both collection root and direct record elements
+        records = root.findall('record') if root.tag != 'record' else [root]
+    
+        for record_element in records:
+            record = cls.record_class.from_xml_raw(record_element, auth_control=auth_control)
+            self.records.append(record)
+        
+        self.count = len(self.records)
         return self
         
     @classmethod
