@@ -118,9 +118,6 @@ def build_logical_fields(args):
     print(f'\nupdated {c} logical fields')
 
 def build_auth_controlled_logical_fields(args):
-    if args.type == 'auth':
-        # there are no auth ctrld auth logical fields
-        return
 
     print([x for x in Config.auth_controlled_bib_logical_fields()])
 
@@ -143,8 +140,6 @@ def build_auth_controlled_logical_fields(args):
             for group in groups: codes += group
 
             source_tag = Config.authority_source_tag('bib', tag, codes[0])
-            
-            if source_tag is None: continue
 
             computed = DB.bibs.aggregate(
                 [ 
@@ -194,8 +189,6 @@ def build_auth_controlled_logical_fields(args):
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
-        if end:
-            print('\n') 
         
         print(f'updating {field} browse indexes')
         
@@ -204,12 +197,10 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000 
         
         for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
+            DB.handle[f'_index_body'].bulk_write(updates[i:i+inc])
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
-        if end:
-            print('\n')
     
 def calculate_auth_use():
     print('calculating auth usage')
