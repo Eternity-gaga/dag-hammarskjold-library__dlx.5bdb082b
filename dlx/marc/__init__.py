@@ -1497,9 +1497,12 @@ class Bib(Marc):
         return [f.uri for f in filter(None, files)]
 
     def file(self, lang):
+        """Returns the URI of the latest file for the given language associated with this record's symbol"""
         symbol = self.symbol()
-
-        return File.latest_by_identifier_language(Identifier('symbol', symbol), lang).uri
+        if not symbol:
+            return None
+        file = File.latest_by_identifier_language(Identifier('symbol', symbol), lang)
+        return file.uri if file else None
 
 class Auth(Marc):
     record_type = 'auth'
