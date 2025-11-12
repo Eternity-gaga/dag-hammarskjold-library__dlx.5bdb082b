@@ -28,8 +28,10 @@ class InvalidAuthXref(AuthException):
         super().__init__(f'xref (auth#) is invalid: {tag}, {code}, {xref}')
 
 class InvalidAuthValue(AuthException):
+
     def __init__(self, rtype, tag, code, value):
-        super().__init__(f'Invalid authority-controlled value: {tag}, {code}, "{value}"')
+        """TODO: Implement this function"""
+        super().__init__(f'Authority-controlled value is invalid: {rtype}, {tag}, {code}, "{value}"')
 
 class AmbiguousAuthValue(AuthException):
     def __init__(self, rtype, tag, code, value):
