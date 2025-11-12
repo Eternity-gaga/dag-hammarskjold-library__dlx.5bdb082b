@@ -1671,14 +1671,8 @@ class Auth(Marc):
             return
 
         query = Query(Condition(auth_tag, {code: Regex(string, 'i')}))
-        auths = AuthSet.from_query(
-            query.compile(),
-            #collation=Collation(locale='en', strength=2),
-            projection=dict.fromkeys(Config.auth_heading_tags(), 1),
-            limit=limit
-        )
         results = list(auths)
-        
+    
         Auth._pcache.setdefault(tag, {}).setdefault(code, {}).update({string: results})
 
         return results
