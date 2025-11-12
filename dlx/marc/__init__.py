@@ -1925,12 +1925,29 @@ class Diff():
 
 ### Field classes
 
-class Field():
+class Field:
+    """Abstract base class for MARC fields.
+    
+    This class defines the common interface for both control fields and data fields.
+    Subclasses must implement the initialization and serialization methods.
+    """
+    
     def __init__(self):
-        raise Exception('Cannot instantiate fom base class')
-
+        """Initialize a MARC field.
+        
+        This is an abstract method that must be implemented by subclasses.
+        """
+        raise NotImplementedError("Field is an abstract base class")
+    
     def to_bson(self):
-        raise Exception('This is a stub')
+        """Serialize the field to BSON format.
+        
+        This is an abstract method that must be implemented by subclasses.
+        
+        Returns:
+            bson.SON: The field data in BSON format
+        """
+        raise NotImplementedError("Field is an abstract base class")
 
 class Controlfield(Field):
     def __eq__(self, other):
