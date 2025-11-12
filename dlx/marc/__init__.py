@@ -1293,13 +1293,13 @@ class Marc(object):
             string += field.tag + '\n'
 
             if isinstance(field, Controlfield):
-                string += '   ' + field.value + '\n'
+                pass
             else:
                 for sub in field.subfields:
                     if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
                         val = sub.translated(language)
                     else:
-                        val = sub.value
+                        pass
 
                     string += '   ' + sub.code + ': ' + val + '\n'
 
