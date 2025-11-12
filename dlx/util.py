@@ -992,9 +992,8 @@ class AsciiMap:
 
     @classmethod
     def single_byte(cls):
-        '''Returns a dict that can be used with `str.makestrans` (`makestrans` 
-        only accepts single-byte keys)'''
-
+        """Returns a dict that can be used with `str.makestrans` (`makestrans` 
+        only accepts single-byte keys)"""
         return {key: AsciiMap.data[key] for key in filter(lambda x: len(x) == 1, AsciiMap.data.keys())}
 
     @classmethod
