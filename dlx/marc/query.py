@@ -72,7 +72,6 @@ class Query():
             return tokens
         
         def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
 
             for p in pairs:
                 if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
@@ -710,7 +709,7 @@ class Text():
         #words = list(filter(lambda x: len(x) > 1, words)) # ignore one-letter words
 
         data = {}
-        
+    
         if negated:
             negated = Tokenizer.tokenize(' '.join(negated))
 
@@ -728,13 +727,7 @@ class Text():
 
         # use the text index for these cases
         text_searches = []
-        #if negated: text_searches += negated
-        #if quoted: text_searches += quoted
-        #if hyphenated: text_searches += [f'"{x}"' for x in hyphenated]
-        
-        if text_searches:
-            data['$text'] = {'$search': ' '.join(text_searches)}
-        
+    
         return data
 
     def atlas_compile(self):
