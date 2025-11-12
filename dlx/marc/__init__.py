@@ -241,8 +241,10 @@ class MarcSet():
     @property
     def count(self):
         import types
-        
+    
         if isinstance(self.records, (map, types.GeneratorType)):
+            return len(self.records)
+        else:
             args, kwargs = self.query_params
 
             if isinstance(args[0], list):
@@ -260,8 +262,6 @@ class MarcSet():
                     self._count = self.handle.estimated_document_count()
 
             return self._count
-        else:
-            return len(self.records)
 
     @count.setter
     def count(self, val):
