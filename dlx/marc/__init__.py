@@ -148,9 +148,6 @@ class MarcSet():
                 instance = 0
                 value = table.index[temp_id][field_name]
 
-                if value == '':
-                    continue
-
                 match = re.match(r'^(([1-9]+)\.)?(\d{3})(\$)?([a-z0-9])', str(field_name))
 
                 if match:
@@ -170,25 +167,9 @@ class MarcSet():
                     continue
 
                 if field_check and field_check == tag + (code or ''):
-                    if self.record_class.find_one(Condition(tag, {code: value}).compile()):
-                        exceptions.append('{}${}: "{}" is already in the system'.format(tag, code, value))
-                        continue
-
-                if record.get_field(tag, place=instance):
-                    try:
-                        record.set(tag, code, value, address=[instance], auth_control=auth_control)
-                    except Exception as e:
-                        exceptions.append(str(e))
-                else:
-                    try:
-                        record.set(tag, code, value, address=['+'], auth_control=auth_control)
-                    except Exception as e:
-                        exceptions.append(str(e))
+                    pass
 
             self.records.append(record)
-
-        if exceptions:
-            raise Exception('\n\n' + '\n'.join(exceptions) + '\n')
 
         self.count = len(self.records)
 
