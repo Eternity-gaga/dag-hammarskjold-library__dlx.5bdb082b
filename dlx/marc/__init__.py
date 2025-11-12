@@ -385,14 +385,15 @@ class Marc(object):
 
     @classmethod
     def max_id(cls):
-        max_dict = next(cls.handle().aggregate([{'$sort' : {'_id' : -1}}, {'$limit': 1}, {'$project': {'_id': 1}}]), {})
-        
-        history_collection = DB.handle[cls.record_type + '_history']
-        deleted_dict = next(history_collection.aggregate([{'$sort' : {'_id' : -1}}, {'$limit': 1}, {'$project': {'_id': 1}}]), {})
-        
-        m, d = max_dict.get('_id') or 0, deleted_dict.get('_id') or 0
-            
-        return m if m > d else d
+        """Returns the maximum ID value currently in use for this record type
+    
+        Returns
+        -------
+        int
+            The highest ID value in use, or 0 if no records exist
+        """
+        result = cls.handle().find_one({}, sort=[('_id', -1)])
+        return result['_id'] if result else 0
 
     @classmethod
     @Decorators.check_connected
