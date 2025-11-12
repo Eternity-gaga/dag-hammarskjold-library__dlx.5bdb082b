@@ -72,7 +72,6 @@ class Query():
             return tokens
         
         def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
 
             for p in pairs:
                 if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
@@ -582,7 +581,12 @@ class Or(object):
         self.conditions = conditions
         
     def compile(self):
-        return {'$or': [c.compile() for c in self.conditions]}
+        compiled = []
+    
+        for condition in self.conditions:
+            compiled.append(condition.compile())
+    
+        return {'$or': compiled}
 
 class Condition(object):
     valid_modifiers = ['not', 'exists', 'not_exists']
@@ -753,15 +757,15 @@ class Wildcard(Text):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         
-class Raw():
+class Raw:
     """Raw MongoDB query document condition"""
-    
+
     def __init__(self, doc, *, record_type=None):
-        self.condition = doc
+        self.doc = doc
         self.record_type = record_type
-        
+
     def compile(self):
-        return self.condition
+        return self.doc
 
 class TagOnly():
     """Tag and value condition"""
