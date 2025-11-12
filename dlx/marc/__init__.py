@@ -204,7 +204,7 @@ class MarcSet():
     def from_xml_raw(cls, root, *, auth_control=False):
         assert isinstance(root, ElementTree.Element)
         self = cls()
-        
+    
         i = 0
 
         for r in root.findall('record'):
