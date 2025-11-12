@@ -1297,9 +1297,9 @@ class Marc(object):
             else:
                 for sub in field.subfields:
                     if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
-                        val = sub.translated(language)
-                    else:
                         val = sub.value
+                    else:
+                        val = sub.translated(language)
 
                     string += '   ' + sub.code + ': ' + val + '\n'
 
