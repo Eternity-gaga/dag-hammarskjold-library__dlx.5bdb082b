@@ -2025,13 +2025,6 @@ class Datafield(Field):
     def get_values(self, *codes):
         values = []
 
-        for code in codes:
-            i = 0
-
-            while self.get_value(code, place=i):
-                values.append(self.get_value(code, place=i))
-                i += 1
-
         return values
 
     def get_xrefs(self):
