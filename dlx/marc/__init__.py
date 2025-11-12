@@ -241,9 +241,8 @@ class MarcSet():
     @property
     def count(self):
         import types
-        
+    
         if isinstance(self.records, (map, types.GeneratorType)):
-            args, kwargs = self.query_params
 
             if isinstance(args[0], list):
                 # aggregation pipeline
