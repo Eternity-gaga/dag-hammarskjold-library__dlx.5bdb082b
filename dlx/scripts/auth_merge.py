@@ -30,15 +30,15 @@ def run(**kwargs):
 
     print(f'Merging auth {args.losing_id} into {args.gaining_id}')
     started = time()
-    gaining_auth = Auth.from_id(args.gaining_id)
-    
-    if gaining_auth is None:
-        raise Exception(f'Gaining record with ID {args.gaining_id} not found')
-
     losing_auth = Auth.from_id(args.losing_id)
-
+    
     if losing_auth is None:
         raise Exception(f'Losing record {args.losing_id} not found')
+
+    gaining_auth = Auth.from_id(args.gaining_id)
+
+    if gaining_auth is None:
+        raise Exception(f'Gaining record with ID {args.gaining_id} not found')
 
     if not args.skip_prompt:
         proceed = input(f'{losing_auth.in_use(usage_type="bib")} bibs and {losing_auth.in_use(usage_type="auth")} auths will be updated\nproceed (y/n)? ')
