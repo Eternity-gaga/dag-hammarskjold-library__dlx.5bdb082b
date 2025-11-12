@@ -72,7 +72,6 @@ class Query():
             return tokens
         
         def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
 
             for p in pairs:
                 if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
@@ -554,8 +553,30 @@ class Query():
         return dumps(self.compile())
 
     def to_string(self):
-        for c in self.conditions:
-            pass
+        """Convert the query conditions back to a human-readable string representation"""
+        if not self.conditions:
+            return ""
+    
+        parts = []
+        for condition in self.conditions:
+            if isinstance(condition, Or):
+                # Handle OR conditions by joining with " OR "
+                or_parts = []
+                for or_cond in condition.conditions:
+                    if hasattr(or_cond, 'to_string'):
+                        or_parts.append(or_cond.to_string())
+                    else:
+                        or_parts.append(str(or_cond))
+                parts.append("(" + " OR ".join(or_parts) + ")")
+            elif hasattr(condition, 'to_string'):
+                parts.append(condition.to_string())
+            else:
+                parts.append(str(condition))
+    
+        if len(parts) == 1:
+            return parts[0]
+    
+        return " AND ".join(parts)
 
 class QueryDocument(Query):
     def __init__(self, *args, **kwargs):
