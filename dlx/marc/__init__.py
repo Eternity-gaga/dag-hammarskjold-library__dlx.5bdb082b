@@ -1236,46 +1236,86 @@ class Marc(object):
         return json.dumps(mij)
 
     def to_mrc(self, *tags, language=None, write_id=True):
-        record = copy.deepcopy(self)
-
-        if write_id:
+        """Converts the record to MARC21 binary format.
+    
+        Parameters
+        ----------
+        *tags : str
+            Optional field tags to include. If not provided, includes all fields.
+        language : str, optional
+            Language code for translated values if available.
+        write_id : bool, optional
+            Whether to write the record ID to field 001. Default is True.
+        
+        Returns
+        -------
+        bytes
+            The MARC21 binary record.
+        """
+        record = copy.deepcopy(self)  # Don't modify original record
+    
+        if write_id and record.id:
             record.set('001', None, str(record.id))
-
-        directory = ''
-        data = ''
-        next_start = 0
-        field_terminator = u'\u001e'
-        record_terminator = u'\u001d'
-
-        for f in filter(lambda x: x.tag != '000', record.get_fields(*tags)):
-            text = f.to_mrc(language=language)
-            data += text
-            field_length = len(text.encode('utf-8'))
-            directory += f.tag + str(field_length).zfill(4) + str(next_start).zfill(5)
-            next_start += field_length
-
-        directory += field_terminator
-        data += record_terminator
-        leader_dir_len = len(directory.encode('utf-8')) + 24
-        base_address = str(leader_dir_len).zfill(5)
-        total_len = str(leader_dir_len + len(data.encode('utf-8'))).zfill(5)
-
-        leader = record.get_value('000')
-
-        if not leader:
-            leader = '|' * 24
-        elif len(leader) < 24:
-            leader = record.leader.ljust(24, '|')
-
-        new_leader = total_len \
-            + leader[5:9] \
-            + 'a' \
-            + '22' \
-            + base_address \
-            + leader[17:20] \
-            + '4500'        
-
-        return new_leader + directory + data
+    
+        # Get fields to include (filter by tags if provided)
+        fields = record.get_fields(*tags) if tags else record.get_fields()
+    
+        # Initialize components
+        leader = record.get_value('000', None) or ' ' * 24
+        directory = []
+        data = b''
+        base_address = 0
+    
+        # Process each field
+        for field in fields:
+            if isinstance(field, Controlfield):
+                # Control field (00X)
+                field_data = field.to_mrc(language=language).encode('utf-8')
+            else:
+                # Data field
+                field_data = field.to_mrc(language=language).encode('utf-8')
+        
+            # Add to directory
+            tag = field.tag
+            length = len(field_data)
+            directory_entry = f"{tag:03}{length:04}{base_address:05}"
+            directory.append(directory_entry)
+        
+            # Add to data and update base address
+            data += field_data
+            base_address += length
+    
+        # Finalize components
+        directory_str = ''.join(directory)
+        directory_data = directory_str.encode('utf-8')
+    
+        # Calculate positions
+        leader_length = 24
+        directory_length = len(directory_data)
+        base_address = leader_length + directory_length + 1  # +1 for directory terminator
+    
+        # Update leader with calculated values
+        if len(leader) < 24:
+            leader = leader.ljust(24)
+    
+        leader = (
+            leader[:5] +  # Record status, type, etc.
+            '22' +        # Implementation-defined (placeholder)
+            leader[7:12] + 
+            f"{base_address:05}" +  # Base address of data
+            leader[17:]
+        )
+    
+        # Assemble final record
+        marc_record = (
+            leader.encode('utf-8') +
+            directory_data +
+            b'\x1e' +  # Directory terminator
+            data +
+            b'\x1d'    # Record terminator
+        )
+    
+        return marc_record
 
     def to_mrk(self, *tags, language=None, write_id=True):
         record = copy.deepcopy(self) # so as not to alter the original object's data
