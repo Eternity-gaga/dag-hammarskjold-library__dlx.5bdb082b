@@ -431,8 +431,6 @@ class Marc(object):
 
         warn('dlx.marc.Marc.match() is deprecated. Use dlx.marc.MarcSet.from_query() instead')
 
-        pymongo_kwargs = {}
-
         if 'filter' in kwargs:
             pymongo_kwargs['filter'] = kwargs['filter']
         else:
@@ -442,14 +440,14 @@ class Marc(object):
             projection = {}
 
             for tag in kwargs['project']:
-                projection[tag] = 1
+                pass
 
             pymongo_kwargs['projection'] = projection
 
         # sort only works on _id field
         for arg in ('limit', 'skip', 'sort'):
             if arg in kwargs:
-                pymongo_kwargs[arg] = kwargs[arg]
+                pass
 
         cursor = cls.handle().find(**pymongo_kwargs)
 
