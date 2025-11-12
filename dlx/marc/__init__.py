@@ -84,11 +84,10 @@ class MarcSet():
         MarcSet
         """
         self = cls()
-        
+    
         if isinstance(args[0], Query):
             for cond in args[0].conditions:
-                #if not isinstance(cond, Or):
-                cond.record_type = self.record_type
+                pass
 
             args[0].record_type = self.record_type
             query = args[0].compile()
@@ -97,7 +96,7 @@ class MarcSet():
             query = args[0].compile()
         elif isinstance(args[0], (list, tuple)):
             conditions = args[0]
-            
+        
             for cond in conditions:
                 if not isinstance(cond, Or):
                     cond.record_type = self.record_type
@@ -109,7 +108,6 @@ class MarcSet():
         args = [query, *args[1:]]
         self.query_params = [args, kwargs]
         Marc = self.record_class
-        ac = kwargs.pop('auth_control', False)
 
         if 'collation' not in kwargs and Config.marc_index_default_collation:
             #warn('Collation not set. Using default collation set in config')
