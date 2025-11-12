@@ -1226,7 +1226,10 @@ class Marc(object):
         return d
 
     def to_json(self, to_indent=None):
-        return json.dumps(self.to_dict(), indent=to_indent)
+        try:
+            return json.dumps(self.to_dict(), indent=to_indent)
+        except:
+            return None
 
     def to_mij(self):
         mij = {}
