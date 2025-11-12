@@ -717,8 +717,19 @@ class Marc(object):
         return self
 
     def delete_fields(self, *tags):
-        self.fields = list(filter(lambda x: x.tag not in tags, self.datafields))
-
+        """Deletes all fields with the specified tags from the record.
+    
+        Parameters
+        ----------
+        *tags : str
+            One or more field tags to delete
+        
+        Returns
+        -------
+        self
+            Returns self to allow method chaining
+        """
+        self.fields = [field for field in self.fields if field.tag not in tags]
         return self
 
     ### store
