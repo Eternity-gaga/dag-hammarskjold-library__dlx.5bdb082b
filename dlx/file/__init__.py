@@ -65,7 +65,8 @@ class Identifier(object):
         return {'type': self.type, 'value': self.value}
         
     def to_str(self):
-        return str({'type': self.type, 'value': self.value})
+        """Returns a string representation of the identifier in the format 'type:value'"""
+        return f"{self.type}:{self.value}"
 
 class File(object):
     @classmethod    
