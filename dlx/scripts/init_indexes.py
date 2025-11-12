@@ -14,8 +14,6 @@ parser.add_argument('--verbose', action='store_true')
 def run():
     args = parser.parse_args()
     DB.connect(args.connect, database=args.database)
-    
-    indexes = []
 
     print('creating file indexes...')
     indexes.append(DB.files.create_index('timestamp'))
@@ -31,13 +29,11 @@ def run():
     )
     
     for _ in ['bibs', 'auths']:
-        col = DB.handle[_]
         auth_ctrl = getattr(Config, _[:-1] + '_authority_controlled')
         index_fields = getattr(Config, _[:-1] + '_index')
         case_ins = getattr(Config, _[:-1] + '_index_case_insensitive')
         logical_fields = getattr(Config, _[:-1] + '_logical_fields')
         logical_numeric = getattr(Config, _[:-1] + '_index_logical_numeric')
-        text_weights = getattr(Config, _[:-1] + '_text_index_weights')
         
         print(f'creating {_} indexes...')
         indexes.append(
@@ -151,7 +147,6 @@ def run():
                 {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}}
             ]
         )
-        tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
     
         for tag in sorted(tags):
             print(tag + ' ', flush=True, end='')
