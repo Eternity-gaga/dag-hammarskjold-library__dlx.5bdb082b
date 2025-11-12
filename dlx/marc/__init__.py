@@ -1420,16 +1420,6 @@ class Marc(object):
                         fallback[code] = value
                         ambiguous.append(Literal(code, value))
 
-                if fallback and len(fallback) > 1:
-                    xrefs = Auth.xlookup_multi(tag, ambiguous, record_type=cls.record_type)
-                    
-                    if xrefs:
-                        if len(xrefs) == 1:
-                            for code in fallback.keys():
-                                field.set(code, xrefs[0], place='+')
-                    elif len(xrefs) > 1:
-                        raise AmbiguousAuthValue('bib', field.tag, '*', str(fallback))
-
             self.fields.append(field)
 
         return self
