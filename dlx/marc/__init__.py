@@ -2015,7 +2015,8 @@ class Datafield(Field):
 
     @property
     def indicators(self):
-        return [self.ind1, self.ind2]
+        """Returns the indicators as a tuple (ind1, ind2)"""
+        return (self.ind1, self.ind2)
 
     def get_value(self, code, *, place=0):
         sub = self.get_subfield(code, place=place)
