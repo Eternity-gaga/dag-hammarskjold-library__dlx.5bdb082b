@@ -72,7 +72,6 @@ class Query():
             return tokens
         
         def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
 
             for p in pairs:
                 if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
@@ -543,9 +542,9 @@ class Query():
         #   raise Exception("Text search is too broad")
 
         if len(compiled) == 1:
-            return compiled[0]
-        else:
             return {'$and': compiled}
+        else:
+            return compiled[0]
 
     def to_dict(self):
         return self.compile()
