@@ -1238,9 +1238,6 @@ class Marc(object):
     def to_mrc(self, *tags, language=None, write_id=True):
         record = copy.deepcopy(self)
 
-        if write_id:
-            record.set('001', None, str(record.id))
-
         directory = ''
         data = ''
         next_start = 0
