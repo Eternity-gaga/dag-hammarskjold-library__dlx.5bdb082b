@@ -620,7 +620,7 @@ class Marc(object):
 
         for field in fields:
             if isinstance(field, Controlfield):
-                return
+                continue
 
             subs += list(filter(lambda x: x.code in codes, field.subfields))
 
