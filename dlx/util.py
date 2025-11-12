@@ -18,16 +18,20 @@ class Table():
         sheet = wkbook.sheet_by_index(sheet_number)
 
         def clean(cell):
-            if cell.ctype == 3:
-                # todo: get feedback on date formatting
-                parts = xldate_as_tuple(cell.value,0)[0:3]
-                dt = datetime(*parts)
-                val = dt.strftime(date_format)
-                return val
-            elif cell.ctype == 2:
-                return(int(cell.value))
-            else:
+            """TODO: Implement this function"""
+            if cell.ctype == 0:  # empty cell
+                return ''
+            elif cell.ctype == 2:  # number
+                if isint(cell.value):
+                    return int(cell.value)
                 return cell.value
+            elif cell.ctype == 3:  # date
+                date_tuple = xldate_as_tuple(cell.value, 0)
+                return datetime(*date_tuple).strftime(date_format)
+            elif cell.ctype == 1:  # text
+                return Tokenizer.asciify(cell.value)
+            else:
+                return str(cell.value)
         
         lol = []        
         for row in sheet.get_rows():
