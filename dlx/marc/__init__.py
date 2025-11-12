@@ -1090,31 +1090,33 @@ class Marc(object):
 
     def logical_fields(self, *names):
         """Returns a dict of the record's logical fields"""
-        
-        self._logical_fields = {}
-        logical_fields = getattr(Config, self.record_type + '_logical_fields') 
-        
-        for logical_field, tags in logical_fields.items():
-            if names and logical_field not in names:
+        if self.record_type == 'bib':
+            config = Config.bib_logical_fields
+        else:
+            config = Config.auth_logical_fields
+    
+        fields = {'_record_type': [self.record_type]}
+    
+        for field_name, field_config in config.items():
+            if names and field_name not in names:
                 continue
             
-            for tag, subfield_groups in tags.items():
-                for group in subfield_groups:
+            values = []
+            for tag, code in field_config['fields']:
+                if code:
+                    # Datafield
                     for field in self.get_fields(tag):
-                        value = ' '.join(field.get_values(*group) or [])
-                        
-                        if value:
-                            self._logical_fields.setdefault(logical_field, [])
-                            self._logical_fields[logical_field].append(value)
-
-        for subtype, match in Config.bib_type_map.items():
-            if self.get_value(*match[:2]) == match[2]:
-                self._logical_fields['_record_type'] = [subtype]
+                        for sub in field.get_subfields(code):
+                            values.append(sub.value)
+                else:
+                    # Controlfield
+                    for field in self.get_fields(tag):
+                        values.append(field.value)
         
-        self._logical_fields.setdefault('_record_type', ['default'])
-        self._logical_fields['_record_type'].append(self.record_type)
-
-        return self._logical_fields
+            if values:
+                fields[field_name] = sorted(list(set(values)))  # remove duplicates and sort
+    
+        return fields
 
     #### utlities
 
