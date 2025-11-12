@@ -1488,7 +1488,7 @@ class Bib(Marc):
         if langs:
             langs = [langs]
         else:
-            langs = ['AR', 'ZH', 'EN', 'FR', 'ES', 'RU', 'DE']
+            langs = ['AR', 'EN', 'FR', 'ES']
 
         symbol = self.symbol()
         
