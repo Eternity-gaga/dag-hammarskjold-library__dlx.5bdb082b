@@ -595,6 +595,8 @@ class Marc(object):
 
     def get_subfield(self, tag, code, address=None):
         if address:
+            return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
+        else:
             return self.get_field(tag, place=address[0]).get_subfield(code, place=address[1])
 
             i, j = 0, 0
@@ -603,8 +605,6 @@ class Marc(object):
                 for j, sub in enumerate(filter(lambda x: x.code == code, field.subfields)):
                     if [i, j] == address:
                         return sub
-        else:
-            return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
 
     def get_subfields(self, tag, *codes, **kwargs):
         place = kwargs.get('place')
