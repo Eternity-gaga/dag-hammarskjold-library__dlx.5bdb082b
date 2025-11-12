@@ -582,7 +582,12 @@ class Or(object):
         self.conditions = conditions
         
     def compile(self):
-        return {'$or': [c.compile() for c in self.conditions]}
+        compiled = []
+    
+        for condition in self.conditions:
+            compiled.append(condition.compile())
+    
+        return {'$or': compiled}
 
 class Condition(object):
     valid_modifiers = ['not', 'exists', 'not_exists']
@@ -639,29 +644,9 @@ class Condition(object):
         if not self.record_type:
             warn('Record type is not set for query condition. Defaulting to bib')
             self.record_type = 'bib'
-            
+        
         tag = self.tag
         subconditions = []
-
-        for sub in self.subfields:
-            code = sub[0]
-            val = sub[1]
-
-            if not Config.is_authority_controlled(self.record_type, tag, code):
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'value': val}})
-                )
-            else:     
-                if isinstance(val, int):
-                    xrefs = [val]
-                else:
-                    auth_tag = Config.authority_source_tag(self.record_type, tag, code)
-                    lookup = SON({f'{auth_tag}.subfields': SON({'$elemMatch': {'code': code, 'value': val}})})
-                    xrefs = [doc['_id'] for doc in DB.auths.find(lookup, projection={'_id': 1}, collation=Config.marc_index_default_collation)]
-
-                subconditions.append(
-                    SON({'$elemMatch': {'code': code, 'xref': xrefs[0] if len(xrefs) == 1 else {'$in' : xrefs}}})
-                )
 
         submatch = subconditions[0] if len(subconditions) == 1 else {'$all' : subconditions}
 
@@ -842,7 +827,7 @@ class AtlasQuery():
         pipeline = []
 
         if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
+            pass
 
         if self.match:
             pipeline.append({'$match': self.match.compile()})
