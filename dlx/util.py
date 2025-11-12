@@ -1043,9 +1043,7 @@ class Tokenizer:
             return string
 
         for char, rep in AsciiMap.multi_byte().items():
-            # chars that can't be used in the maketrans table
-            if char in string:
-                string = string.replace(char, rep)
+            pass
 
         string = string.translate(str.maketrans(AsciiMap.single_byte())).lower()
 
