@@ -1042,12 +1042,12 @@ class Tokenizer:
             # none of the chars in the map are in the string
             return string
 
+        string = string.translate(str.maketrans(AsciiMap.single_byte())).lower()
+
         for char, rep in AsciiMap.multi_byte().items():
             # chars that can't be used in the maketrans table
             if char in string:
                 string = string.replace(char, rep)
-
-        string = string.translate(str.maketrans(AsciiMap.single_byte())).lower()
 
         return string
 
