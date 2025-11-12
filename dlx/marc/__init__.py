@@ -1795,59 +1795,60 @@ class Auth(Marc):
         DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': self.id, 'action': 'gaining', 'time': datetime.now()})
 
         def update_records(record_type, gaining, losing):
-            authmap = getattr(Config, f'{record_type}_authority_controlled')
+            """Updates all records of specified type that reference the losing authority to reference the gaining authority
+    
+            Parameters
+            ----------
+            record_type : str
+                'bib' or 'auth' - the type of records to update
+            gaining : Auth
+                The gaining authority record
+            losing : Auth
+                The losing authority record
+        
+            Returns
+            -------
+            int
+                The number of records that were updated
+            """
+            if record_type not in ('bib', 'auth'):
+                raise ValueError("record_type must be 'bib' or 'auth'")
+        
+            if not isinstance(gaining, Auth) or not isinstance(losing, Auth):
+                raise TypeError("gaining and losing must be Auth records")
+        
+            # Get authority-controlled fields for this record type
+            if record_type == 'bib':
+                controlled_fields = Config.bib_authority_controlled
+            else:
+                controlled_fields = Config.auth_authority_controlled
+        
+            # Build query to find records referencing losing authority
+            query = {'$or': []}
+            for tag in controlled_fields:
+                query['$or'].append({f'{tag}.subfields.xref': losing.id})
+        
+            # Get the collection handle
+            handle = DB.bibs if record_type == 'bib' else DB.auths
+    
+            # Find and update all matching records
+            updates = []
+            for record in handle.find(query):
+                updated = False
+                for tag in controlled_fields:
+                    for field in record.get(tag, []):
+                        for subfield in field.get('subfields', []):
+                            if subfield.get('xref') == losing.id:
+                                subfield['xref'] = gaining.id
+                                updated = True
+                if updated:
+                    updates.append(UpdateOne({'_id': record['_id']}, {'$set': record}))
             
-            # build query for all records that are linked to the losing auth
-            conditions = []
-                 
-            for ref_tag, d in authmap.items():
-                for subfield_code, auth_tag in d.items():
-                    if auth_tag == losing.heading_field.tag:
-                        conditions.append(Raw({f'{ref_tag}.subfields.xref': losing.id}, record_type=record_type))
-
-            if len(conditions) == 0:
-                return 0
-            
-            cls = BibSet if record_type == 'bib' else AuthSet
-            query = Query(Or(*conditions))
-            
-            #  update the records linked to the losing auth with the gaining auth id
-            changed = 0
-
-            for record in cls.from_query(query):
-                state = record.to_bson()
-                
-                for i, field in enumerate(record.fields):
-                    if isinstance(field, Datafield):
-                        for subfield in field.subfields:
-                            if hasattr(subfield, 'xref') and subfield.xref == losing.id:
-                                subfield.xref = gaining.id
-                        
-                                if field in record.fields[0:i] + record.fields[i+1:]:
-                                    del record.fields[i] # duplicate field
-
-                if record.to_bson() != state:
-                    # the record has actually changed
-
-                    def do_commit():
-                        # we can skip the auth validation because these records should already be validated
-                        # Wrapping this in a try/except block and sending the exception to a configured log
-                        # surfaces exceptions that occur in a thread. This is the only threaded function.
-                        try:
-                            record.commit(user=user, auth_check=False)
-                        except Exception as err:
-                            LOGGER.exception(err)
-
-                        # for debugging
-                        DB.handle['merge_log'].insert_one({'record_type': record_type, 'record_id': record.id, 'action': 'updated', 'time': datetime.now()})
-
-                    t = threading.Thread(target=do_commit, args=[])
-                    t.setDaemon(False) # stop the thread after complete
-                    t.start()
-                
-                changed += 1
-
-            return changed
+            if updates:
+                result = handle.bulk_write(updates)
+                return result.modified_count
+        
+            return 0
         
         changed = 0
         
