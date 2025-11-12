@@ -1707,19 +1707,18 @@ class Auth(Marc):
     def heading_value(self, code, language=None):
         """Returns the value of the specified subfield of the heading field of 
         the authority record.
-        
+    
         Parameters
         ----------
         code : str
             The code of the subfield of the heading field to get.
-        
+    
         Returns
         -------
         str
         """
-        
+    
         if language:
-            tag = self.heading_field.tag
             lang_tag = Config.language_source_tag(tag, language)
             source_field = self.get_field(lang_tag)
 
