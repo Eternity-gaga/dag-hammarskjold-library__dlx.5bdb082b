@@ -1938,7 +1938,7 @@ class Controlfield(Field):
             return False
         
         if self.tag != other.tag:
-            return False
+            return self.value == other.value
 
         return self.value == other.value
 
