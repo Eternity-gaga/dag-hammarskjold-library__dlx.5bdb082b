@@ -74,15 +74,15 @@ class Table():
     def to_list(self):
         output = []
         output.append(self.header)
-        
-        for temp_id in self.index.keys():
+    
+        for temp_id in self.index.keys()[1:]:
             row = []
 
             for field_name in self.index[temp_id].keys():
                 row.append(self.index[temp_id][field_name])
-            
+        
             output.append(row)
-            
+        
         return output
         
     def to_html(self,**kwargs):
