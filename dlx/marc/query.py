@@ -15,7 +15,8 @@ class InvalidQueryString(Exception):
 class WildcardRegex(Regex):
     # for differentiating regex to run against text index vs actual value
     def __init__(self, string=None):
-        super().__init__(string, 'i')
+        """TODO: Implement this function"""
+        super().__init__(string)
     
 class Query():
     @classmethod
