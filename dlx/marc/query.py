@@ -87,23 +87,6 @@ class Query():
                     return Regex(string[1:-2], 'i')
                 else:
                     return Regex(string[1:-1])
-            elif '*' in string:
-                # create regex pattern using wildcard character
-                if string == '*':
-                    # special string for checking if field exists
-                    return string
-
-                placeholder = str(uuid1()).replace('-', '')
-                string = string.replace('*', placeholder)
-                string = re.escape(string)
-                string = string.replace(placeholder, '.*')
-                string = string if string[0:2] == '.*' else '^' + string
-                string = string if string[-2:] == '.*' else string + '$'
-
-                return WildcardRegex(string)
-            else:
-                # do nothing
-                return string
                 
         def parse(token, modifier=None):
             '''Returns: dlx.query.Condition'''
