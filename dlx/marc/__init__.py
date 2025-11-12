@@ -627,7 +627,25 @@ class Marc(object):
         return subs
 
     def get_text(self, tag):
-        pass
+        """Returns the concatenated text of all subfields for the specified tag
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag to get text from
+        
+        Returns
+        -------
+        str
+            The combined text of all subfields in the specified tag's fields
+        """
+        text = []
+        for field in self.get_fields(tag):
+            if isinstance(field, Datafield):
+                field_text = ' '.join(sub.value for sub in field.subfields if sub.value)
+                if field_text:
+                    text.append(field_text)
+        return ' '.join(text)
 
     #### "set"-type methods
 
