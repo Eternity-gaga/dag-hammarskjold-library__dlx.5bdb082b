@@ -212,9 +212,19 @@ def build_auth_controlled_logical_fields(args):
             print('\n')
     
 def calculate_auth_use():
-    print('calculating auth usage')
+        
+    for auth_id, count in count.items():
+        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
+    
+    for start in range(0, len(updates), inc):
+        DB.auths.bulk_write(updates[start:start+inc])
+        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
     
     count = {}
+    print('updating the database...')
+    print('calculating auth usage')
+    
+    updates, inc = [], 50000
     
     for tag in Config.bib_authority_controlled.keys():
         results = DB.bibs.aggregate(
@@ -235,16 +245,6 @@ def calculate_auth_use():
         
         print(f'counted {i} xrefs for tag {tag}')
         
-    print('updating the database...')
-    
-    updates, inc = [], 50000
-        
-    for auth_id, count in count.items():
-        updates.append(UpdateOne({'_id': auth_id}, {'$set': {'bib_use_count': count}}))
-    
-    for start in range(0, len(updates), inc):
-        DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
