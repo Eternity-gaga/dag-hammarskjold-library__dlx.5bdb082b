@@ -1535,30 +1535,33 @@ class Auth(Marc):
 
     @classmethod
     def lookup(cls, xref, code, language=None):
-        '''Returns the authotiry controlled value for an xref and subfield code'''
-
+        """Returns the authotiry controlled value for an xref and subfield code"""
+        if xref in cls._cache:
+            if code in cls._cache[xref]:
+                if cls._cache[xref][code] is not None:
+                    return cls._cache[xref][code]
+    
+        auth = cls.from_id(xref)
+    
+        if not auth:
+            return None
+        
         if language:
-            cached = Auth._langcache.get(xref, {}).get(code, {}).get(language, None)
-        else:
-            cached = Auth._cache.get(xref, {}).get(code, None)
+            tag = auth.heading_field.tag
+            lang_tag = Config.language_source_tag(tag, language)
+            source_field = auth.get_field(lang_tag)
+        
+            if source_field is None:
+                return None
             
-        if cached:
-            return cached
-            
-        label_tags = Config.auth_heading_tags()
-        label_tags += Config.auth_language_tags() if language else []
-        auth = Auth.from_query({'_id': xref}, projection=dict.fromkeys(label_tags, 1))
-        value = auth.heading_value(code, language) if auth else None
-
-        if language:
-            Auth._langcache[xref] = {code: {language: value}}
+            for sub in filter(lambda sub: sub.code == code, source_field.subfields):
+                return sub.value
         else:
-            if xref in Auth._cache:
-                Auth._cache[xref][code] = value
-            else:
-                Auth._cache[xref] = {code: value}
-
-        return value
+            for sub in filter(lambda sub: sub.code == code, auth.heading_field.subfields):
+                cls._cache.setdefault(xref, {})[code] = sub.value
+                return sub.value
+            
+        return None
 
     @classmethod
     def xlookup(cls, tag, code, value, *, record_type):
