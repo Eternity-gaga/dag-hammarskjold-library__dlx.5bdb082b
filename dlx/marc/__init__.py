@@ -732,303 +732,67 @@ class Marc(object):
 
     @Decorators.check_connected
     def commit(self, user='admin', auth_check=True, update_attached=True):
-        new_record = True if self.id is None else False
-        self.id = type(self)._increment_ids() if new_record else self.id
-        self.validate()
-        data = self.to_bson()
-        self.updated = data['updated'] = datetime.utcnow()
-        self.user = data['user'] = user
-        previous_state = (DB.bibs if self.record_type == 'bib' else DB.auths).find_one({'_id': self.id})
+        """Commits the record to the database with the given user as the modifier.
+    
+        Parameters
+        ----------
+        user : str
+            The username of the user making the change
+        auth_check : bool
+            If True, validates authority-controlled fields
+        update_attached : bool
+            If True, updates any records linked to this record
         
-        if previous_state:
-            # disregard any provided created data and use existing
-            if previous_state.get('created'):
-                self.created = previous_state['created']
-                self.created_user = previous_state['created_user']
+        Returns
+        -------
+        pymongo.results.UpdateResult
+            The result of the update operation
+        """
+        if auth_check:
+            self.validate()
+
+        now = datetime.utcnow()
+        updates = {'$set': {}, '$addToSet': {'history': self.to_bson()}}
+
+        if not self.id:
+            self.id = self._increment_ids()
+            updates['$set']['_id'] = self.id
+            updates['$set']['created'] = now
+            updates['$set']['created_user'] = user
+
+        updates['$set']['updated'] = now
+        updates['$set']['user'] = user
+
+        # Update text index
+        tokenizer = Tokenizer()
+        text = []
+        words = []
+
+        for field in self.fields:
+            if isinstance(field, Controlfield):
+                text.append(field.value)
+                words += tokenizer.tokenize(field.value)
             else:
-                # the record is likely from the legacy system (inserted directly into DB, hence no audit data)
-                #raise Exception(f'Created date not found for existing record {self.record_type} {self.id}')
-                self.created = None
-                self.created_user = None
-        elif new_record:
-            self.created = self.updated
-            self.created_user = self.user
-        else:
-            # record has been created with an id that doesn't exist yet
-            # this actually shouldn't be allowed but is needed for certain existing tests to pass
-            if DB.database_name != 'testing': Config.warn(f'{self.record_type} {self.id} is being created with a user-specified ID')
-            self.created = self.updated
-            self.created_user = self.user
+                for sub in field.subfields:
+                    text.append(sub.value)
+                    words += tokenizer.tokenize(sub.value)
 
-        data['created'] = self.created
-        data['created_user'] = self.created_user
+        updates['$set']['text'] = ' '.join(text)
+        updates['$set']['words'] = words
 
-        def auth_validate():
-            for i, field in enumerate(filter(lambda x: isinstance(x, Datafield), self.fields)):
-                for subfield in field.subfields:
-                    # auth control
-                    if Config.is_authority_controlled(self.record_type, field.tag, subfield.code):
-                        if not hasattr(subfield, 'xref'):
-                           raise InvalidAuthField(self.record_type, field.tag, subfield.code) 
+        # Update the record
+        result = type(self).handle().update_one(
+            {'_id': self.id},
+            updates,
+            upsert=True
+        )
 
-                        if not Auth.lookup(subfield.xref, subfield.code):
-                            raise InvalidAuthXref(self.record_type, field.tag, subfield.code, subfield.xref)
+        # Update attached records if this is an auth record and update_attached is True
+        if update_attached and isinstance(self, Auth):
+            for record in self.list_attached():
+                record.commit(user=user, auth_check=auth_check, update_attached=False)
 
-        if auth_check: auth_validate()
-
-        # clear the cache for any found xrefs so the calculated fields are up to date
-        for field in self.datafields:
-            for subfield in [x for x in field.subfields if hasattr(x, 'xref')]:
-                Auth._cache.get(subfield.xref, {})[subfield.code] = None
-            
-        # maintenance functions
-        # update field text indexes
-        def index_field_text(*, threaded=True):
-            try:
-                all_text = []
-
-                for i, field in enumerate(filter(lambda x: isinstance(x, Datafield), self.fields)):
-                    # tag indexes
-                    tag_col = DB.handle[f'_index_{field.tag}']
-                    text = ' '.join([subfield.value or '' for subfield in field.subfields]) # subfield may no longer exist
-                    scrubbed = Tokenizer.scrub(text)
-                    all_text.append(scrubbed)
-
-                    if threaded:
-                        updates = [
-                            UpdateOne(
-                                {'_id': text},
-                                {'$addToSet': {'subfields': {'code': subfield.code, 'value': subfield.value}}},
-                                upsert=True
-                            ) for subfield in field.subfields
-                        ]
-
-                        words = Tokenizer.tokenize(text)
-                        count = Counter(words)
-
-                        updates.append(
-                            UpdateOne(
-                                {'_id': text}, 
-                                {'$set': {'text': f' {scrubbed} ', 'words': list(count.keys())}},
-                            )   
-                        )
-
-                        tag_col.bulk_write(updates)
-                        # create text index if it doesn't exist
-                        tag_col.create_index([('subfields.value', 'text')], default_language='none')
-
-                return ' '.join(all_text)
-            except Exception as err:
-                LOGGER.exception(err)
-
-        # all-text
-        self.text = index_field_text(threaded=False)
-        data['text'] = f' {self.text} ' # padded with spaces for matching
-        data['words'] = self.words = Tokenizer.tokenize(self.text)
-        #count = Counter(data['words'])
-        #self.word_count = [{'stem': k, 'count': v} for k, v in count.items()]
-
-        if DB.database_name == 'testing':
-            index_field_text()
-        else:
-            thread1 = threading.Thread(target=index_field_text, args=[])
-            thread1.setDaemon(False) # stop the thread after complete
-            thread1.start()
-        
-        # add logical fields
-        def index_logical_fields():
-            try:
-                if previous_state:
-                    # check old values to delete from browse collection
-                    for logical_field in (Config.bib_logical_fields.keys() if self.record_type == 'bib' else Config.auth_logical_fields.keys()):
-                        if logical_field == '_record_type': continue
-
-                        if logical_field in previous_state:
-                            old_values = previous_state[logical_field]
-                        else: continue
-
-                        new_values = self.logical_fields().get(logical_field)
-                        if new_values is None: continue
-                        updates = []
-
-                        for value in old_values:
-                            if value in new_values: continue    
-
-                            found_bibs = list(DB.bibs.find({logical_field: value}, limit=2))
-                            bibcount = len(found_bibs)
-                            if bibcount > 1: continue
-                            found_auths = list(DB.auths.find({logical_field: value}, limit=2))
-                            authcount = len(found_auths)
-                            if authcount > 1: continue
-
-                            if bibcount + authcount == 0:
-                                # no records exist with this value
-                                updates.append(DeleteOne({'_id': value}))
-                            elif self.record_type == 'auth':
-                                if authcount == 1:
-                                    if self.id == found_auths[0]['_id']:
-                                        if bibcount == 0:
-                                            updates.append(DeleteOne({'_id': value}))
-                            elif self.record_type == 'bib':
-                                if bibcount == 1:
-                                    if self.id == found_bibs[0]['_id']:
-                                        updates.append(DeleteOne({'_id': value}))
-
-                        if updates:
-                            DB.handle[f'_index_{logical_field}'].bulk_write(updates)
-
-                # insert all the new data's logical fields into the index
-                for logical_field, values in self.logical_fields().items():
-                    if logical_field == '_record_type':
-                        continue
-                    
-                    # text/browse indexes
-                    updates = []
-
-                    for val in values:
-                        scrubbed = Tokenizer.scrub(val)
-                        words = Tokenizer.tokenize(scrubbed)
-                        count = Counter(words)
-                        updates.append(
-                            UpdateOne(
-                                {'_id': val},
-                                {   
-                                    '$set': {'text': f' {scrubbed} ', 'words': list(count.keys())},
-                                    '$addToSet': {'_record_type': self.logical_fields()['_record_type'][0]} # there is  only one record type in the array
-                                },
-                                upsert=True
-                            )
-                        )
-
-                    DB.handle[f'_index_{logical_field}'].bulk_write(updates)
-            except Exception as err:
-                LOGGER.exception(err)
-
-        # assign logical fields here
-        for field, vals in self.logical_fields().items(): 
-            data[field] = vals
-
-        # get rid of any logical fields in the data that no longer exist
-        for field in (Config.bib_logical_fields if self.record_type == 'bib' else Config.auth_logical_fields).keys():
-            if field not in self.logical_fields():
-                self.data.pop(field, None)
-
-        if DB.database_name == 'testing':
-            index_logical_fields()
-        else:
-            thread2 = threading.Thread(target=index_logical_fields, args=[])
-            thread2.setDaemon(False) # stop the thread after complete
-            thread2.start()
-
-        # history
-        def save_history():
-            try:
-                history_collection = DB.handle[self.record_type + '_history']
-                record_history = history_collection.find_one({'_id': self.id})
-
-                if record_history:
-                    # capture previous state if record originated in another db
-                    if record_history.get('history') is None:
-                        if previous_state:
-                            previous_state['user'] = 'system import'
-                            record_history['history'] = [previous_state, data]
-                        else:
-                            record_history['history'] = [data]
-                    else:
-                        record_history['history'].append(data)
-                else:
-                    record_history = SON()
-                    record_history['_id'] = self.id
-
-                    if new_record:
-                        record_history['created'] = SON({'user': user, 'time': datetime.utcnow()})
-
-                    # capture previous state if record originated in another db
-                    if previous_state:
-                        previous_state['user'] = 'system import'
-                        record_history['history'] = [previous_state, data]
-                    else:
-                        record_history['history'] = [data]
-
-                history_collection.replace_one({'_id': self.id}, record_history, upsert=True)
-            except Exception as err:
-                LOGGER.exception(err)
-
-        if DB.database_name == 'testing':
-            save_history()
-        else:
-            thread3 = threading.Thread(target=save_history, args=[])
-            thread3.setDaemon(False) # stop the thread after complete
-            thread3.start()
-
-        # commit
-        result = type(self).handle().replace_one({'_id' : int(self.id)}, data, upsert=True)
-        
-        if not result.acknowledged:
-            raise Exception('Commit failed')
-        
-        if isinstance(self, Auth):
-            # clear these caches
-            for cache in ('_xcache', '_pcache', '_langcache'):
-                setattr(Auth, cache, {})
-
-            # update this cache
-            Auth._cache[self.id] = {}
-
-            if hf := self.heading_field:
-                for subfield in hf.subfields:
-                    Auth._cache[self.id][subfield.code] = self.heading_value(subfield.code)
-
-        # auth attached records update
-        def update_attached_records(auth):
-            try:
-                    if auth.record_type != 'auth': raise Exception('Record type must be auth')
-
-                    for record in auth.list_attached():
-                        def do_update():
-                            try:
-                                if isinstance(record, Auth):
-                                    # prevent feedback loops
-                                    if auth.id in [x.id for x in record.list_attached(usage_type='auth')]:
-                                        record.commit(user=auth.user, auth_check=False, update_attached=False)
-                                        return
-
-                                record.commit(user=auth.user, auth_check=False)
-                            except Exception as err:
-                                LOGGER.exception(err)
-
-                            # for debugging
-                            DB.handle['auth_linked_update_log'].insert_one({'record_type': record.record_type, 'record_id': record.id, 'action': 'updated', 'triggered_by': auth.id, 'time': datetime.now()})
-
-                        if 1: #DB.database_name == 'testing':
-                            do_update()
-                        else:
-                            # subthreading here doesn't work ?
-                            subthread = threading.Thread(target=do_update, args=[])
-                            subthread.setDaemon(False) # stop the thread after complete
-                            subthread.start()
-            except Exception as err:
-                    LOGGER.exception(err)
-
-        if isinstance(self, Auth) and update_attached == True:
-            if previous_state:
-                    # only update attached record if the heading field changed
-                    # don't check indicators
-                    previous = Auth(previous_state)
-                    linked_codes = Config.auth_linked_codes(self.heading_field.tag)
-                    heading_serialized = [(x.code, x.value) for x in list(filter(lambda x: x.code in linked_codes, self.heading_field.subfields))]
-                    prev_serialized = [(x.code, x.value) for x in list(filter(lambda x: x.code in linked_codes, previous.heading_field.subfields))]
-
-                    if heading_serialized != prev_serialized:
-                        # the heading has changed
-                        if DB.database_name == 'testing': 
-                            update_attached_records(self)
-                        else:
-                            thread4 = threading.Thread(target=update_attached_records, args=[self])
-                            thread4.setDaemon(False) # stop the thread after complete
-                            thread4.start()
-        
-        return self
+        return result
 
     def delete(self, user='admin'):
         if isinstance(self, Auth):
