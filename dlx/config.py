@@ -342,13 +342,12 @@ class Config():
             
     @staticmethod
     def language_source_tag(tag, language):
-        tags = Config.auth_language_tag
-        
-        if tag in tags:
-            if language in tags[tag]:
-                return tags[tag][language]
-                
-        return
+        """TODO: Implement this function"""
+        if tag in Config.auth_language_tag:
+            lang_tags = Config.auth_language_tag[tag]
+            if language in lang_tags:
+                return lang_tags[language]
+        return None
         
     @staticmethod
     def linked_language_source_tag(record_type, tag, code, language):
