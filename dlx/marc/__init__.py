@@ -981,34 +981,50 @@ class Marc(object):
 
         # auth attached records update
         def update_attached_records(auth):
-            try:
-                    if auth.record_type != 'auth': raise Exception('Record type must be auth')
+            """Updates all records that reference the given authority record with its current heading values"""
+            if not auth.id or not auth.heading_field:
+                return
 
-                    for record in auth.list_attached():
-                        def do_update():
-                            try:
-                                if isinstance(record, Auth):
-                                    # prevent feedback loops
-                                    if auth.id in [x.id for x in record.list_attached(usage_type='auth')]:
-                                        record.commit(user=auth.user, auth_check=False, update_attached=False)
-                                        return
+            # Get all fields that reference this auth's heading field
+            linked_codes = Config.auth_linked_codes(auth.heading_field.tag)
+    
+            # Find all bib records that reference this auth
+            bib_conditions = []
+            for tag, codes in Config.bib_authority_controlled.items():
+                if auth.heading_field.tag in codes.values():
+                    bib_conditions.append(Raw({f'{tag}.subfields.xref': auth.id}, record_type='bib'))
+    
+            if bib_conditions:
+                bib_query = Query(Or(*bib_conditions))
+                for bib in BibSet.from_query(bib_query.compile()):
+                    # Update the bib record with current auth values
+                    for field in bib.fields:
+                        if isinstance(field, Datafield):
+                            for sub in field.subfields:
+                                if hasattr(sub, 'xref') and sub.xref == auth.id and sub.code in linked_codes:
+                                    sub.value = auth.heading_value(sub.code)
+            
+                    # Commit changes without revalidating auth (since we know it's valid)
+                    bib.commit(auth_check=False, update_attached=False)
 
-                                record.commit(user=auth.user, auth_check=False)
-                            except Exception as err:
-                                LOGGER.exception(err)
-
-                            # for debugging
-                            DB.handle['auth_linked_update_log'].insert_one({'record_type': record.record_type, 'record_id': record.id, 'action': 'updated', 'triggered_by': auth.id, 'time': datetime.now()})
-
-                        if 1: #DB.database_name == 'testing':
-                            do_update()
-                        else:
-                            # subthreading here doesn't work ?
-                            subthread = threading.Thread(target=do_update, args=[])
-                            subthread.setDaemon(False) # stop the thread after complete
-                            subthread.start()
-            except Exception as err:
-                    LOGGER.exception(err)
+            # Find all auth records that reference this auth
+            auth_conditions = []
+            for tag, codes in Config.auth_authority_controlled.items():
+                if auth.heading_field.tag in codes.values():
+                    auth_conditions.append(Raw({f'{tag}.subfields.xref': auth.id}, record_type='auth'))
+    
+            if auth_conditions:
+                auth_query = Query(Or(*auth_conditions))
+                for auth_rec in AuthSet.from_query(auth_query.compile()):
+                    # Update the auth record with current auth values
+                    for field in auth_rec.fields:
+                        if isinstance(field, Datafield):
+                            for sub in field.subfields:
+                                if hasattr(sub, 'xref') and sub.xref == auth.id and sub.code in linked_codes:
+                                    sub.value = auth.heading_value(sub.code)
+            
+                    # Commit changes without revalidating auth
+                    auth_rec.commit(auth_check=False, update_attached=False)
 
         if isinstance(self, Auth) and update_attached == True:
             if previous_state:
