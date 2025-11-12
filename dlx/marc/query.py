@@ -578,11 +578,22 @@ class AuthQuery(Query):
         super().__init__(*args, **kwargs)
     
 class Or(object):
+
     def __init__(self, *conditions):
+        """Combine multiple conditions with logical OR"""
         self.conditions = conditions
-        
+
     def compile(self):
-        return {'$or': [c.compile() for c in self.conditions]}
+        """Compile conditions into MongoDB $or query"""
+        compiled = []
+        
+        for condition in self.conditions:
+            if hasattr(condition, 'compile'):
+                compiled.append(condition.compile())
+            else:
+                compiled.append(condition)
+                
+        return {'$or': compiled} if len(compiled) > 1 else compiled[0]
 
 class Condition(object):
     valid_modifiers = ['not', 'exists', 'not_exists']
