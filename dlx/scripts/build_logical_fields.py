@@ -46,17 +46,8 @@ def build_logical_fields(args):
     if args.fields and any([x in auth_controlled_logical_fields for x in args.fields]):
         print('Building auth_cache...')
         Auth.build_cache()
-    elif args.fields is None and auth_controlled_logical_fields:
-        print('Building auth_cache...')
-        Auth.build_cache()
 
     for field, d in list(logical_fields.items()):
-        #if field not in auth_controlled: #Config.auth_controlled_bib_logical_fields():
-        #    tags += list(d.keys())
-        #    names.append(field)
-
-        if args.fields and field not in args.fields:
-            continue
 
         tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
         names.append(field)
