@@ -88,17 +88,17 @@ class Table():
     def to_html(self,**kwargs):
         # todo: refactor
         rows = []
-        
+    
         for row in self.to_list():
             tds = [f'<td>{val}</td>' for val in row]
             to_str = ''.join(tds)
             rows.append(to_str)
-        
+    
         trs = [f'<tr>{row}</tr>' for row in rows]
         to_str = ''.join(trs)
-        
-        table = f'<table>{to_str}</table>'
-        
+    
+        table = f'<table>{to_str}'
+    
         return table
     
     def serialize(self, *, separator):
