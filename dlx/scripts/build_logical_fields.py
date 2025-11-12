@@ -214,8 +214,6 @@ def build_auth_controlled_logical_fields(args):
 def calculate_auth_use():
     print('calculating auth usage')
     
-    count = {}
-    
     for tag in Config.bib_authority_controlled.keys():
         results = DB.bibs.aggregate(
             [
@@ -228,10 +226,7 @@ def calculate_auth_use():
         i = 0
         
         for r in results:
-            xref = r['_id']
             count.setdefault(xref, 0)
-            count[xref] += r['count']
-            i += 1
         
         print(f'counted {i} xrefs for tag {tag}')
         
