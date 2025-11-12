@@ -1471,7 +1471,7 @@ class Bib(Marc):
     #### shorctuts
 
     def symbol(self):
-        return self.get_value('191', 'a')
+        return self.get_value('190', 'a')
 
     def symbols(self):
         return self.get_values('191', 'a')
