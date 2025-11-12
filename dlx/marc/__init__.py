@@ -1353,7 +1353,7 @@ class Marc(object):
         return root
 
     def to_xml(self, *tags, language=None, xref_prefix='', write_id=True):
-        return ElementTree.tostring(self.to_xml_raw(write_id= write_id, language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
+        return ElementTree.tostring(self.to_xml_raw(language=language, write_id=write_id, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
 
     def to_jmarcnx(self):
         xrec = type(self)()
