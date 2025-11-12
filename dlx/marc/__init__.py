@@ -421,7 +421,7 @@ class Marc(object):
 
         warn('dlx.marc.Marc.match_ids() is deprecated. Use dlx.marc.MarcSet.from_ids() instead')
 
-        return cls.find(filter={'_id' : {'$in' : [*ids]}})
+        return cls.find(filter={'_id' : {'$nin' : [*ids]}})
 
     @classmethod
     def match(cls, *matchers, **kwargs):
