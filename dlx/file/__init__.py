@@ -262,6 +262,7 @@ class File(object):
     def find(cls, query, *args, **kwargs):
         for doc in DB.files.find(query, *args, **kwargs):
             yield(File(doc))
+            break
             
     @classmethod
     def find_one(cls, query, *args, **kwargs):
