@@ -46,9 +46,6 @@ def build_logical_fields(args):
     if args.fields and any([x in auth_controlled_logical_fields for x in args.fields]):
         print('Building auth_cache...')
         Auth.build_cache()
-    elif args.fields is None and auth_controlled_logical_fields:
-        print('Building auth_cache...')
-        Auth.build_cache()
 
     for field, d in list(logical_fields.items()):
         #if field not in auth_controlled: #Config.auth_controlled_bib_logical_fields():
@@ -192,7 +189,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -206,7 +203,7 @@ def build_auth_controlled_logical_fields(args):
         for i in range(start, end, inc):
             DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
@@ -244,7 +241,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
