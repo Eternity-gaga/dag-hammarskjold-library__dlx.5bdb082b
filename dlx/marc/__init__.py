@@ -2121,19 +2121,38 @@ class Datafield(Field):
         return json.dumps(self.to_dict(), indent=to_indent)
 
     def to_mij(self):
-        mij = {self.tag: {}}
-
-        mij[self.tag]['ind1'] = self.ind1
-        mij[self.tag]['ind2'] = self.ind2
-
-        subs = []
-
-        for sub in self.subfields:
-            subs.append({sub.code : sub.value})
-
-        mij[self.tag]['subfields'] = subs
-
-        return mij
+        """Convert the MARC record to MARC-in-JSON (MIJ) format.
+    
+        Returns:
+            str: The JSON string representation of the record in MIJ format
+        """
+        mij = {}
+        mij['leader'] = self.get_value('000')
+        mij['fields'] = []
+    
+        for field in self.get_fields():
+            if isinstance(field, Controlfield):
+                # Control field - simple tag:value pair
+                mij['fields'].append({field.tag: field.value})
+            else:
+                # Data field - complex structure with indicators and subfields
+                field_dict = {
+                    field.tag: {
+                        'ind1': field.ind1,
+                        'ind2': field.ind2,
+                        'subfields': []
+                    }
+                }
+            
+                for subfield in field.subfields:
+                    subfield_dict = {
+                        subfield.code: subfield.value
+                    }
+                    field_dict[field.tag]['subfields'].append(subfield_dict)
+                
+                mij['fields'].append(field_dict)
+    
+        return json.dumps(mij)
 
     def to_mrc(self, delim=u'\u001f', term=u'\u001e', language=None):
         string = self.ind1 + self.ind2
