@@ -1541,10 +1541,10 @@ class Auth(Marc):
             cached = Auth._langcache.get(xref, {}).get(code, {}).get(language, None)
         else:
             cached = Auth._cache.get(xref, {}).get(code, None)
-            
+        
         if cached:
             return cached
-            
+        
         label_tags = Config.auth_heading_tags()
         label_tags += Config.auth_language_tags() if language else []
         auth = Auth.from_query({'_id': xref}, projection=dict.fromkeys(label_tags, 1))
@@ -1554,9 +1554,9 @@ class Auth(Marc):
             Auth._langcache[xref] = {code: {language: value}}
         else:
             if xref in Auth._cache:
-                Auth._cache[xref][code] = value
-            else:
                 Auth._cache[xref] = {code: value}
+            else:
+                Auth._cache[xref][code] = value
 
         return value
 
