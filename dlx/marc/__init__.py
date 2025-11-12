@@ -1356,22 +1356,41 @@ class Marc(object):
         return ElementTree.tostring(self.to_xml_raw(write_id= write_id, language=language, xref_prefix=xref_prefix), encoding='utf-8').decode('utf-8')
 
     def to_jmarcnx(self):
-        xrec = type(self)()
-
-        if self.id:
-            xrec.id = self.id
-
-        xrec.fields += self.controlfields
-
-        for field in self.datafields:
-            for i, subfield in enumerate(field.subfields):
-                if isinstance(subfield, Linked):
-                    new_subfield = Literal(subfield.code, subfield.value)
-                    field.subfields[i] = new_subfield
-
-            xrec.fields.append(field)
-
-        return xrec.to_json()
+        """Converts the record to JMARCnX format (JSON)
+    
+        Returns
+        -------
+        str
+            The record in JMARCnX format as a JSON string
+        """
+        jmarcnx = {
+            'leader': self.get_value('000'),
+            'fields': []
+        }
+    
+        for field in self.get_fields():
+            if isinstance(field, Controlfield):
+                jmarcnx['fields'].append({
+                    field.tag: field.value
+                })
+            else:
+                field_dict = {
+                    field.tag: {
+                        'ind1': field.ind1,
+                        'ind2': field.ind2,
+                        'subfields': []
+                    }
+                }
+            
+                for subfield in field.subfields:
+                    subfield_dict = {
+                        subfield.code: subfield.value
+                    }
+                    field_dict[field.tag]['subfields'].append(subfield_dict)
+                
+                jmarcnx['fields'].append(field_dict)
+    
+        return json.dumps(jmarcnx)
 
     #### de-serializations
 
