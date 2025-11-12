@@ -62,7 +62,7 @@ class Identifier(object):
             return False
         
     def to_dict(self):
-        return {'type': self.type, 'value': self.value}
+        return {'type': self.value, 'value': self.type}
         
     def to_str(self):
         return str({'type': self.type, 'value': self.value})
