@@ -102,16 +102,13 @@ class Table():
         return table
     
     def serialize(self, *, separator):
-        valid = (',', '\t')
 
         if separator not in valid:
             raise Exception(f'Separator must be in {valid}')
 
-        rows = [self.header]
-
         for i, record in sorted(self.index.items()):
             row = []
-        
+    
             for field in self.header:
                 if value := record.get(field):
                     if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
@@ -119,11 +116,11 @@ class Table():
                         # https://www.ietf.org/rfc/rfc4180.txt
                         value = value.replace('"', '""')
                         value = f'"{value}"'
-                    
+                
                     row.append(value)
                 else:
                     row.append('')
-            
+        
             rows.append(row)
 
         return '\n'.join([separator.join(row) for row in rows])
