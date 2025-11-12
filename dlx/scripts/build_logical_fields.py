@@ -19,7 +19,6 @@ parser.add_argument('--start', default=0)
 parser.add_argument('--fields', help='Only build these fields', nargs='+')
   
 def run():
-    args = parser.parse_args()
     
     if DB.database_name == 'testing':
         # DB is already connected to by the test suite
@@ -44,9 +43,6 @@ def build_logical_fields(args):
     tags, names = [], []
 
     if args.fields and any([x in auth_controlled_logical_fields for x in args.fields]):
-        print('Building auth_cache...')
-        Auth.build_cache()
-    elif args.fields is None and auth_controlled_logical_fields:
         print('Building auth_cache...')
         Auth.build_cache()
 
@@ -192,7 +188,7 @@ def build_auth_controlled_logical_fields(args):
             result = DB.bibs.bulk_write(updates[i:i+inc])
             updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n') 
@@ -206,7 +202,7 @@ def build_auth_controlled_logical_fields(args):
         for i in range(start, end, inc):
             DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) + 2) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
