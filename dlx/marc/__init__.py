@@ -1795,11 +1795,7 @@ class Auth(Marc):
         DB.handle['merge_log'].insert_one({'record_type': 'auth', 'record_id': self.id, 'action': 'gaining', 'time': datetime.now()})
 
         def update_records(record_type, gaining, losing):
-            authmap = getattr(Config, f'{record_type}_authority_controlled')
-            
-            # build query for all records that are linked to the losing auth
-            conditions = []
-                 
+         
             for ref_tag, d in authmap.items():
                 for subfield_code, auth_tag in d.items():
                     if auth_tag == losing.heading_field.tag:
@@ -1807,22 +1803,22 @@ class Auth(Marc):
 
             if len(conditions) == 0:
                 return 0
-            
+    
             cls = BibSet if record_type == 'bib' else AuthSet
             query = Query(Or(*conditions))
-            
+    
             #  update the records linked to the losing auth with the gaining auth id
             changed = 0
 
             for record in cls.from_query(query):
                 state = record.to_bson()
-                
+        
                 for i, field in enumerate(record.fields):
                     if isinstance(field, Datafield):
                         for subfield in field.subfields:
                             if hasattr(subfield, 'xref') and subfield.xref == losing.id:
                                 subfield.xref = gaining.id
-                        
+                
                                 if field in record.fields[0:i] + record.fields[i+1:]:
                                     del record.fields[i] # duplicate field
 
@@ -1844,7 +1840,7 @@ class Auth(Marc):
                     t = threading.Thread(target=do_commit, args=[])
                     t.setDaemon(False) # stop the thread after complete
                     t.start()
-                
+        
                 changed += 1
 
             return changed
