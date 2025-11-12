@@ -503,6 +503,7 @@ class Marc(object):
     # Instance methods
 
     def __init__(self, doc={}, *, auth_control=False, **kwargs):
+        self.parse(doc, auth_control=auth_control)
         self.data = doc
         self.id = int(doc['_id']) if '_id' in doc else None
         self.created = doc.get('created')
@@ -512,7 +513,6 @@ class Marc(object):
         self.text = doc.get('text')
         self.words = doc.get('words')
         self.fields = []
-        self.parse(doc, auth_control=auth_control)
 
     @property
     def controlfields(self):
