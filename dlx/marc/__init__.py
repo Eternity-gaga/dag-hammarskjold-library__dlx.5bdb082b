@@ -2151,8 +2151,6 @@ class Datafield(Field):
     def to_mrk(self, language=None):
         field = copy.deepcopy(self) # so as not to alter the original object's data
         inds = field.ind1 + field.ind2
-        inds = inds.replace(' ', '\\')
-        inds = inds.replace('_', '\\')
 
         # add first xref found to $0 if $0 doesn't already exist
         if subfield := next(filter(lambda x: hasattr(x, 'xref'), field.subfields), None):
