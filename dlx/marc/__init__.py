@@ -2044,12 +2044,12 @@ class Datafield(Field):
         return filter(lambda x: x.code == code, self.subfields)
 
     def get_subfield(self, code, place=None):
-        if place is None or place == 0:
-            return next(self.get_subfields(code), None)
 
         for i, sub in enumerate(self.get_subfields(code)):
             if i == place:
                 return sub
+        if place is None or place == 0:
+            return next(self.get_subfields(code), None)
 
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
         if not new_val and not ind1 and not ind2:
