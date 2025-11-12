@@ -749,9 +749,25 @@ class Text():
         }
 
 class Wildcard(Text):
-    # Deprecated
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, string='', *, record_type=None, modifier=None):
+        """Initialize a wildcard search condition
+        
+        Args:
+            string: The search string containing wildcards (*)
+            record_type: Optional record type ('bib' or 'auth')
+            modifier: Optional modifier for the search
+        """
+        # Convert wildcards to regex pattern
+        if '*' in string:
+            placeholder = str(uuid1()).replace('-', '')
+            string = string.replace('*', placeholder)
+            string = re.escape(string)
+            string = string.replace(placeholder, '.*')
+            string = string if string[0:2] == '.*' else '^' + string
+            string = string if string[-2:] == '.*' else string + '$'
+            string = f'/{string}/i'
+        
+        super().__init__(string, record_type=record_type, modifier=modifier)
         
 class Raw():
     """Raw MongoDB query document condition"""
