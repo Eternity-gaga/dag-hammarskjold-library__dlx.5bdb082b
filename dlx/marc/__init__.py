@@ -1903,24 +1903,16 @@ class Diff():
 
         # fields unique to record a
         self.a = list(filter(lambda x: x not in b.fields, a.fields))
-        
+    
         # fields unique to record b
         self.b = list(filter(lambda x: x not in a.fields, b.fields))
-        
+    
         # fields common to both records
         self.c = list(filter(lambda x: x in b.fields, a.fields))
-        
-        # field orders are different
-        self.d = [x for x in self.c if self.records[0].get_fields(x.tag).index(x) != self.records[1].get_fields(x.tag).index(x)]
 
         # fields that are duplicated a different number of times 
         a_fields = Counter([x.to_mrk() for x in a.fields])
         b_fields = Counter([x.to_mrk() for x in b.fields])
-
-        self.e = [field for field in self.c if a_fields[field.to_mrk()] != b_fields[field.to_mrk()]]
-
-        # boolean record equality check
-        self.different = True if self.a or self.b or self.d or self.e else False
         self.same = not self.different
 
 ### Field classes
