@@ -1379,20 +1379,69 @@ class Marc(object):
         pass
 
     @classmethod
+    @classmethod
     def from_mrc(cls, string):
-        '''Parses a MARC21 string (.mrc) into dlx.Marc'''
-        
-        self = cls()
-        base = string[12:17]
-        directory = string[24:int(base)-24]
-        data = string[base:]
+        """Parses a MARC21 string (.mrc) into dlx.Marc"""
+        if not string:
+            return cls()
 
-        while directory:
-            tag = directory[:3]
-            length = directory[3:7]
-            start = directory[7:12]
+        # Create new record
+        record = cls()
+    
+        # Extract leader (first 24 bytes)
+        leader = string[:24].decode('utf-8')
+        record.set('000', None, leader)
+    
+        # Find directory start (after leader)
+        directory_start = 24
+        directory_end = string.find(b'\x1e', directory_start)
+        directory = string[directory_start:directory_end].decode('utf-8')
+    
+        # Parse directory entries
+        entries = []
+        entry_length = 12  # Each directory entry is 12 bytes
+        for i in range(0, len(directory), entry_length):
+            entry = directory[i:i+entry_length]
+            tag = entry[:3]
+            length = int(entry[3:7])
+            position = int(entry[7:12])
+            entries.append((tag, length, position))
+    
+        # Base address of variable fields
+        base_address = int(leader[12:17])
+    
+        # Parse each field
+        for tag, length, position in entries:
+            field_start = base_address + position
+            field_end = field_start + length
+            field_data = string[field_start:field_end]
+        
+            if tag.startswith('00'):  # Control field
+                # Control fields end with field terminator
+                value = field_data[:-1].decode('utf-8')
+                record.set(tag, None, value)
+            else:  # Data field
+                # First two bytes are indicators
+                ind1 = chr(field_data[0]) if field_data[0] != 0x20 else ' '
+                ind2 = chr(field_data[1]) if field_data[1] != 0x20 else ' '
             
-            directory = directory[12:]
+                # Remaining data contains subfields
+                subfield_data = field_data[2:-1]  # Exclude field terminator
+            
+                # Split into subfields
+                subfields = []
+                for part in subfield_data.split(b'\x1f'):
+                    if not part:
+                        continue
+                    code = chr(part[0])
+                    value = part[1:].decode('utf-8')
+                    subfields.append((code, value))
+            
+                # Add field to record
+                for code, value in subfields:
+                    record.set(tag, code, value, ind1=ind1, ind2=ind2)
+    
+        return record
 
     @classmethod
     def from_mrk(cls, string, auth_control=True):
