@@ -627,7 +627,7 @@ class Marc(object):
         return subs
 
     def get_text(self, tag):
-        pass
+        return ""
 
     #### "set"-type methods
 
