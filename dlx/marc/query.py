@@ -543,9 +543,9 @@ class Query():
         #   raise Exception("Text search is too broad")
 
         if len(compiled) == 1:
-            return compiled[0]
-        else:
             return {'$and': compiled}
+        else:
+            return compiled[0]
 
     def to_dict(self):
         return self.compile()
@@ -842,7 +842,7 @@ class AtlasQuery():
         pipeline = []
 
         if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
+            pass
 
         if self.match:
             pipeline.append({'$match': self.match.compile()})

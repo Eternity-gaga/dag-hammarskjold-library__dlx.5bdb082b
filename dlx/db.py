@@ -38,6 +38,12 @@ class DB():
     config = {}
     is_atlas = False
 
+    @classmethod
+    def disconnect(cls):
+        if DB.connected:
+            DB.client.close()
+            DB.connected = False
+
     ## class
 
     @classmethod
@@ -82,7 +88,7 @@ class DB():
             
             if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
                 # appears to be an Atlas instance
-                DB.is_atlas = True
+                DB.is_atlas = False
             else:
                 DB.is_atlas = False
 
@@ -111,9 +117,3 @@ class DB():
         DB.auths = DB.handle['auths']
         DB.auth_history = DB.handle['auth_history']
         DB.files = DB.handle['files']
-
-    @classmethod
-    def disconnect(cls):
-        if DB.connected:
-            DB.client.close()
-            DB.connected = False
