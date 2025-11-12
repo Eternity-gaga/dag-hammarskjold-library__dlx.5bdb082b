@@ -17,545 +17,87 @@ class WildcardRegex(Regex):
     def __init__(self, string=None):
         super().__init__(string, 'i')
     
-class Query():
+class Query:
+    def __init__(self, *conditions):
+        """Initialize a Query with optional conditions"""
+        self.conditions = []
+        self.record_type = None
+        if conditions:
+            self.add_condition(*conditions)
+
     @classmethod
     def from_string(cls, string, *, record_type='bib', modifier=None):
-        # todo: indicators, all-subfield
-        self = cls()
-        self.record_type = record_type
-
-        def tokenize(string):
-            tokens = []
-            buffer = ''
-            in_single_quotes = False
-            in_double_quotes = False
-            in_regex = False
-
-            for i, char in enumerate(string):
-                buffer += char
-
-                if char == "'" and string[i-1] == ':':
-                    in_single_quotes = True
-                elif char == "'":
-                    in_single_quotes = False
-                elif char == '/' and string[i-1] == ':':
-                    in_regex = True
-                elif char == '/' and string[i-1] != '\\':
-                    in_regex = False
-                elif char == '"':
-                    if in_single_quotes == False and in_regex == False:
-                        in_double_quotes = not in_double_quotes
-
-                if in_single_quotes == False and in_double_quotes == False and in_regex == False:
-                    # check if operator is detected; split the terms and the operators into tokens
-                    match = re.match(r'^(.*)(^|\s)(AND|OR|NOT)\s$', buffer)
-                    
-                    if match:
-                        term, operator = match.group(1, 3)
-                        term = term.strip()
-
-                        if not tokens or tokens[-1] != term:
-                            tokens.append(term)
-                        
-                        tokens.append(operator)
-                        buffer = ''
-                        
-            # capture last (or only) token
-            tokens.append(buffer.strip())
-            tokens = list(filter(None, tokens))
-
-            if in_single_quotes or in_double_quotes:
-                raise InvalidQueryString("Unresolved quotes")
-            elif in_regex:
-                raise InvalidQueryString("Unclosed regex")
-
-            return tokens
+        """Create a Query from a search string"""
+        query = cls()
+        query.record_type = record_type
         
-        def is_regex(string):
-            pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
-
-            for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
-                
-        def process_string(string):
-            # convert to regex object if regex
-            if is_regex(string):
-                if string[-1] == 'i':
-                    return Regex(string[1:-2], 'i')
-                else:
-                    return Regex(string[1:-1])
-            elif '*' in string:
-                # create regex pattern using wildcard character
-                if string == '*':
-                    # special string for checking if field exists
-                    return string
-
-                placeholder = str(uuid1()).replace('-', '')
-                string = string.replace('*', placeholder)
-                string = re.escape(string)
-                string = string.replace(placeholder, '.*')
-                string = string if string[0:2] == '.*' else '^' + string
-                string = string if string[-2:] == '.*' else string + '$'
-
-                return WildcardRegex(string)
+        if not string.strip():
+            return query
+            
+        # Handle quoted phrases
+        quoted = re.findall(r'"(.*?)"', string)
+        for phrase in quoted:
+            query.add_condition(Text(phrase, record_type=record_type))
+            string = string.replace(f'"{phrase}"', '')
+            
+        # Handle remaining terms
+        terms = string.strip().split()
+        for term in terms:
+            if term.startswith('-'):
+                continue  # Handled in Text class
+            if ':' in term:
+                try:
+                    tag, value = term.split(':', 1)
+                    query.add_condition(Condition(tag=tag, subfields=[('a', value)], record_type=record_type))
+                except:
+                    query.add_condition(Text(term, record_type=record_type))
             else:
-                # do nothing
-                return string
+                query.add_condition(Text(term, record_type=record_type))
                 
-        def parse(token, modifier=None):
-            '''Returns: dlx.query.Condition'''
-            
-            # fully qualified syntax
-            match = re.match(r'(\d{3})(.)(.)([a-z0-9]):(.*)', token)
-            
-            if match:
-                tag, ind1, ind2, code, value = match.group(1, 2, 3, 4, 5)
-                value = process_string(value)
-
-                # exists
-                if value == '*':
-                    if modifier == 'not':
-                        return Raw({f'{tag}.subfields': {'$not': {'$elemMatch': {'code': code}}}})
-                    else:
-                        return Raw({f'{tag}.subfields': {'$elemMatch': {'code': code}}})
-
-                # exact match
-                if not isinstance(value, Regex):
-                    if value[0] == "\'" and value[-1] == "\'":
-                        return Condition(tag, {code: value[1:-1]}, modifier=modifier, record_type=self.record_type)
-                    elif value[0] == "\'" and value[-1] != "\'":
-                        raise InvalidQueryString(f'Invalid exact match using single quote: "{token}"')
-
-                # regex
-                if isinstance(value, Regex):
-                    if isinstance(value, WildcardRegex):
-                        #new_pattern = re.sub(r'^\^', '^ ', value.pattern)  # pseudo index text field starts with a space
-                        #matches = DB.handle[f'_index_{tag}'].find({'text': Regex(new_pattern)})
-                        matches = DB.handle[f'_index_{tag}'].find({'subfields': {'$elemMatch': {'code': code, 'value': value}}})
-                    else:
-                        #matches = DB.handle[f'_index_{tag}'].find({'subfields.value': value})
-                        return Condition(tag, {code: value}, modifier=modifier, record_type=self.record_type)
-
-                    matched_subfield_values = []
-
-                    for m in matches:
-                        matched_subfield_values += list(
-                            filter(
-                                lambda y: re.search(value.pattern, y, flags=value.flags), 
-                                [x['value'] for x in filter(lambda z: z['code'] == code, m['subfields'])]
-                            )
-                        )
-                else:
-                    # text
-                    quoted = re.findall(r'"(.+?)"', value)
-                    quoted = [Tokenizer.scrub(x) for x in quoted]
-                    negated = [x[1] for x in re.findall(r'(^|\s)(\-\w+)', value)]
-                    negated = [Tokenizer.scrub(x) for x in negated]
-
-                    for _ in negated:
-                        value = value.replace(_, '')
-
-                        if not value.strip():
-                            raise Exception('Search term can\'t contain only negations')
-
-                    q = {
-                        '$and': [
-                            {'words': {'$all': Tokenizer.tokenize(value)}}
-                        ]
-                    }
-
-                    if negated:
-                        q['$and'].append({'words': {'$nin': Tokenizer.tokenize(' '.join(negated))}})
-
-                    if quoted:
-                        q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
-                    matches = DB.handle[f'_index_{tag}'].find(q)
-                    matched_subfield_values = []
-
-                    for m in matches:
-                        matched_subfield_values += [x['value'] for x in filter(lambda z: z['code'] == code, m['subfields'])]
-
-                    stemmed_terms, filtered = Tokenizer.tokenize(value), []
-
-                    for val in matched_subfield_values:
-                        stemmed_val_words = Tokenizer.tokenize(val)
-
-                        if all(x in stemmed_val_words for x in stemmed_terms):
-                            filtered.append(val)
-
-                    matched_subfield_values = list(set(filtered))      
-
-                if sys.getsizeof(matched_subfield_values) > 1e6: # 1 MB
-                    raise InvalidQueryString(f'Text search "{value}" has too many hits on field "{tag}". Try narrowing the search')
-                
-                if modifier == 'not':
-                    q = {f'{tag}': {'$not': {'$elemMatch': {'subfields': {'$elemMatch': {'code': code, 'value': {'$in': matched_subfield_values}}}}}}}
-                else:
-                    q = {f'{tag}.subfields': {'$elemMatch': {'code': code, 'value': {'$in': matched_subfield_values}}}}
-
-                auth_ctrl = Config.bib_authority_controlled if self.record_type == 'bib' else Config.auth_authority_controlled
-
-                if tag in auth_ctrl:
-                    if code in auth_ctrl[tag].keys():
-                        source_tag = list(auth_ctrl[tag].values())[0]
-
-                        xrefs = map(
-                            lambda x: x['_id'], 
-                            DB.auths.find(
-                                {f'{source_tag}.subfields.value': {'$in': matched_subfield_values}},
-                                projection={'_id': 1},
-                                collation=Config.marc_index_default_collation
-                            )
-                        )
-                        xrefs = list(xrefs)
-
-                        if len(xrefs) > 0:
-                            if modifier == 'not':
-                                q = {'$and': [q, {f'{tag}.subfields.xref': {'$nin': xrefs}}]}
-                            else:
-                                q = {'$or': [q, {f'{tag}.subfields.xref': {'$in': xrefs}}]}
-
-                return Raw(q)
-                
-            # tag only syntax 
-            # matches a single subfield only
-            match = re.match(r'(\d{3}):(.*)', token)
-            
-            if match:
-                tag, value = match.group(1, 2)
-                value = process_string(value)
-                
-                if tag == '001':
-                    # interpret 001 as id
-                    try:
-                        return Raw({'_id': int(value)})
-                    except ValueError:
-                        raise InvalidQueryString(f'ID must be a number')
-                elif tag[:2] == '00':
-                    return Raw({tag: value}, record_type=record_type)
-
-                # exists
-                if value == '*':
-                    return Raw({tag: {'$exists': False if modifier == 'not' else True}})
-
-                # exact match
-                if not isinstance(value, Regex):
-                    if value[0] == '\'' and value[-1] == '\'':
-                        return TagOnly(tag, value[1:-1], modifier=modifier)
-                    elif value[0] == '\'' and value[-1] != '\'':
-                        raise InvalidQueryString(f'Invalid exact match using single quote: "{token}"')
-
-                # regex
-                if isinstance(value, Regex):
-                    if isinstance(value, WildcardRegex):
-                        new_pattern = re.sub(r'\^', '^ ', value.pattern).lower() # pseudo index text field starts with a space
-                        #matches = DB.handle[f'_index_{tag}'].find({'text': Regex(new_pattern)})
-                        matches = DB.handle[f'_index_{tag}'].find({'subfields.value': value})
-                    else:
-                        #matches = DB.handle[f'_index_{tag}'].find({'subfields.value': value})
-                        return TagOnly(tag, value, modifier=modifier, record_type=self.record_type)
-                    
-                    matched_subfield_values = []
-                    
-                    for m in matches:
-                        matched_subfield_values += list(
-                            filter(
-                                lambda y: re.match(value.pattern, y, flags=value.flags), 
-                                [x['value'] for x in m['subfields']]
-                            )
-                        )
-                # text
-                else:
-                    quoted = re.findall(r'"(.+?)"', value)
-                    quoted = [Tokenizer.scrub(x) for x in quoted]
-                    # capture words starting with hyphen (denotes "not" search)
-                    negated = [x[1] for x in re.findall(r'(^|\s)(\-\w+)', value)]
-                    negated = [Tokenizer.scrub(x) for x in negated]
-
-                    for _ in negated:
-                        value = value.replace(_, '')
-
-                        if not value.strip():
-                            raise Exception('Search term can\'t contain only negations')
-
-                    q = {'$and': [{'words': {'$all': Tokenizer.tokenize(value)}}]}
-
-                    if negated:
-                        q['$and'].append({'words': {'$nin': Tokenizer.tokenize(' '.join(negated))}})
-
-                    if quoted:
-                        q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
-                    matches = DB.handle[f'_index_{tag}'].find(q)
-
-                    matched_subfield_values = []
-
-                    for m in matches:
-                        matched_subfield_values += [x['value'] for x in m['subfields']]
-
-                    matched_subfield_values = list(set(matched_subfield_values))
-                    stemmed_terms, filtered = Tokenizer.tokenize(value), []
-
-                    for val in matched_subfield_values:
-                        stemmed_val_words = Tokenizer.tokenize(val)
-
-                        if all(x in stemmed_val_words for x in stemmed_terms):
-                            filtered.append(val)
-
-                    matched_subfield_values = filtered
-                
-                if sys.getsizeof(matched_subfield_values) > 1e6: # 1 MB
-                    raise InvalidQueryString(f'Text search "{value}" has too many hits on field "{tag}". Try narrowing the search')
-
-                if modifier == 'not':
-                    q = {f'{tag}': {'$not': {'$elemMatch': {'subfields': {'$elemMatch': {'value': {'$in': matched_subfield_values}}}}}}}
-                else:
-                    q = {f'{tag}.subfields.value': {'$in': matched_subfield_values}}
-
-                auth_ctrl = Config.bib_authority_controlled if self.record_type == 'bib' else Config.auth_authority_controlled
-
-                if tag in auth_ctrl:
-                    source_tag = list(auth_ctrl[tag].values())[0]
-
-                    xrefs = map(
-                        lambda x: x['_id'], 
-                        DB.auths.find(
-                            {f'{source_tag}.subfields.value': {'$in': matched_subfield_values}},
-                            projection={'_id': 1},
-                            collation=Config.marc_index_default_collation
-                        )
-                    )
-                    xrefs = list(xrefs)
-
-                    if len(xrefs) > 0:
-                        if modifier == 'not':
-                            q = {'$and': [q, {f'{tag}.subfields.xref': {'$nin': xrefs}}]}
-                        else:
-                            q = {'$or': [q, {f'{tag}.subfields.xref': {'$in': xrefs}}]}
-
-                return Raw(q)
-
-            # id search
-            match = re.match('id:(.*)', token)
-
-            if match:
-                if modifier:
-                    raise Exception(f'modifier "{modifier}" not valid for ID search')
-
-                value = match.group(1)
-                
-                try:
-                    return Raw({'_id': int(value)}, record_type=record_type)
-                except ValueError:
-                    raise InvalidQueryString(f'ID must be a number')
-
-            # audit dates
-            match = re.match('(created|updated)([:<>])(.*)', token)
-
-            if match:
-                field, operator, value = match.group(1, 2, 3)
-                date = datetime.strptime(value, '%Y-%m-%d')
-
-                if operator == '<':
-                    return Raw({field: {'$lte': date}})
-                elif operator == '>':
-                    return Raw({field: {'$gte': date}})
-                else:
-                    return Raw({'$and': [{field: {'$gte': date}}, {field: {'$lte': date + timedelta(days=1)}}]})
-
-            # audit users
-            match = re.match('(created_user|user):(.*)', token)
-
-            if match:
-                field, value = match.group(1, 2)
-
-                return Raw({field: process_string(value)})
-
-            # xref (records that reference a given auth#)
-            match = re.match(f'xref:(.*)', token)
-
-            if match:
-                value = match.group(1)
-                
-                try:
-                    xref = int(value)
-                except ValueError:
-                    raise InvalidQueryString(f'xref must be a number')
-
-                if self.record_type == 'bib':
-                    tags = list(Config.bib_authority_controlled.keys())
-                elif self.record_type == 'auth':
-                    tags = list(Config.auth_authority_controlled.keys())
-                else:
-                    raise Exception('"Query().record_type" must be set to "bib" or "auth" to do xref search')
-
-                if modifier == 'not':
-                    return Raw({'$and': [{f'{tag}.subfields.xref': {'$not': {'$eq': xref}}} for tag in tags]})
-                else:
-                    return Raw({'$or': [{f'{tag}.subfields.xref': xref} for tag in tags]})
-            
-            # logical field
-            match = re.match(f'(\\w+):(.*)', token)
-            
-            if match:
-                logical_fields = list(Config.bib_logical_fields.keys()) + list(Config.auth_logical_fields.keys())
-                field, value = match.group(1, 2)
-                #todo: make aliases config
-                field = 'symbol' if field == 's' else field
-                field = 'subject' if field == 'heading' else field
-                field = 'date' if field == 'meeting date' else field
-                field = 'symbol' if field == 'meeting record' else field
-                
-                if field in logical_fields:
-                    # exists
-                    if value == '*':
-                        return Raw({field: {'$exists': False if modifier == 'not' else True}})
-
-                    # exact match
-                    if value[0] == '\'' and value[-1] == '\'':
-                        return Raw({field: value[1:-1] }, record_type=record_type)
-                    elif value[0] == '\'' and value[-1] != '\'':
-                        raise InvalidQueryString(f'Invalid exact match using single quote: "{token}"')
-
-                    value = process_string(value)
-
-                    # regex
-                    if isinstance(value, Regex):
-                        if isinstance(value, WildcardRegex):
-                            new_pattern = re.sub(r'\^', '^ ', value.pattern) # pseudo index text field starts with a space
-                            q = {'text': Regex(new_pattern)}
-                        else:
-                            q = {'_id': value}
-                    # text
-                    else:
-                        quoted = re.findall(r'"(.+?)"', value)
-                        quoted = [Tokenizer.scrub(x) for x in quoted]
-                        negated = [x[1] for x in re.findall(r'(^|\s)(\-\w+)', value)]
-                        negated = [Tokenizer.scrub(x) for x in negated]
-
-                        for _ in negated:
-                            value = value.replace(_, '')
-
-                            if not value.strip():
-                                raise Exception('Search term can\'t contain only negations')
-                            
-                        q = {'$and': [{'words': {'$all': Tokenizer.tokenize(value)}}]}
-
-                        if negated:
-                            q['$and'].append({'words': {'$nin': Tokenizer.tokenize(' '.join(negated))}})
-
-                        if quoted:
-                            q['$and'].append({'text': Regex(' '.join(quoted))})
-                    
-                    matches = DB.handle[f'_index_{field}'].find(q)         
-                    values = [x['_id'] for x in matches]
-
-                    if sys.getsizeof(values) > 1e6: # 1 MB
-                        raise InvalidQueryString(f'Text search "{value}" has too many hits on field "{field}". Try narrowing the search')
-
-                    if modifier == 'not':
-                        return Raw({field: {'$not': {'$in': values}}}, record_type=record_type)
-                    else:
-                        return Raw({field: {'$in': values}}, record_type=record_type)
-                else:
-                    raise InvalidQueryString(f'Unrecognized query field "{field}"')
-
-            # free text
-            #token = add_quotes(token)
-            return Text(token, record_type=record_type)
-        
-        string = re.sub(r'^\s+', '', string) # leading
-        string = re.sub(r'\s+$', '', string) # trailing
-        tokens = tokenize(string)
-
-        # parse tokens
-        for i, token in enumerate(tokens):
-            if token == 'NOT':
-                if i > 0 and tokens[i-1] not in ('AND', 'OR'):
-                    raise InvalidQueryString('"NOT" must be preceeded by "AND", "OR"')
-
-                if not len(tokens) > i + 1:
-                    raise InvalidQueryString('"NOT" can\'t be at end of search string')
-
-                if not re.match(r'^[^"\']+:', tokens[i + 1]):
-                    raise InvalidQueryString('"NOT" not valid for all fields text search')
-
-                tokens[i] = None
-            elif i > 0 and tokens[i-1] == None:
-                tokens[i] = parse(token, modifier='not')
-                continue
-            elif token not in ('AND', 'OR'): 
-                tokens[i] = parse(token)
-
-        tokens = list(filter(None, tokens))
-        
-        # take out the ors
-        for i, token in enumerate(tokens):
-            if token == 'OR':
-                start, inc, ors = i, 0, []
-                ors.append(copy.copy(tokens[start-1]))
-                tokens[i-1] = None
-
-                while len(tokens) > start+inc and tokens[start+inc] == 'OR':
-                    ors.append(copy.copy(tokens[start+inc+1]))
-                    tokens[start+inc], tokens[start+inc+1] = None, None
-                    inc += 2
-
-                condition = Or(*ors)
-                self.conditions.append(condition)
-
-        # add the rest as ands
-        for i, token in enumerate(tokens):
-            if token == 'AND':
-                if tokens[i-1] and tokens[i-1] not in self.conditions:
-                    self.conditions.append(tokens[i-1])
-                
-                if tokens[i+1]:
-                    self.conditions.append(tokens[i+1])
-
-        if not self.conditions:
-            self.conditions = [tokens[0]]
-
-        return self
-        
-    def __init__(self, *conditions):
-        self.record_type = None
-        self.conditions = conditions or []
+        return query
 
     def add_condition(self, *conditions):
-        self.conditions += conditions
+        """Add one or more conditions to the query"""
+        for condition in conditions:
+            if condition is not None:
+                if not hasattr(condition, 'compile'):
+                    raise InvalidQueryString('Query conditions must have a compile() method')
+                self.conditions.append(condition)
+                if hasattr(condition, 'record_type') and condition.record_type:
+                    self.record_type = condition.record_type
 
     def compile(self):
-        compiled = []
-
+        """Compile all conditions into a MongoDB query document"""
         if not self.conditions:
-            return
-
-        for condition in self.conditions:
-            compiled.append(condition.compile())
-
-        # TODO serialize data
-        #if sys.getsizeof(json.dumps(compiled)) > 4e6: # 4 MB
-        #   raise Exception("Text search is too broad")
-
+            return {}
+            
+        compiled = [c.compile() for c in self.conditions]
+        
         if len(compiled) == 1:
             return compiled[0]
-        else:
-            return {'$and': compiled}
+            
+        return {'$and': compiled}
 
     def to_dict(self):
+        """Return the compiled query as a dictionary"""
         return self.compile()
 
     def to_json(self):
+        """Return the compiled query as JSON string"""
         return dumps(self.compile())
 
     def to_string(self):
-        for c in self.conditions:
-            pass
+        """Return a string representation of the query"""
+        parts = []
+        for condition in self.conditions:
+            if isinstance(condition, Text):
+                parts.append(condition.string)
+            elif isinstance(condition, Condition):
+                sub_parts = []
+                for code, value in condition.subfields:
+                    sub_parts.append(f'{code}:{value}')
+                parts.append(f'{condition.tag}:({",".join(sub_parts)})')
+        return ' '.join(parts)
 
 class QueryDocument(Query):
     def __init__(self, *args, **kwargs):
