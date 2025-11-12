@@ -397,7 +397,19 @@ class Marc(object):
     @classmethod
     @Decorators.check_connected
     def handle(cls):
-        return DB.bibs if cls.__name__ == 'Bib' else DB.auths
+        """Returns the MongoDB collection handle for this record type
+    
+        Returns
+        -------
+        pymongo.collection.Collection
+            The MongoDB collection handle for this record type
+        """
+        if cls.record_type == 'bib':
+            return DB.bibs
+        elif cls.record_type == 'auth':
+            return DB.auths
+        else:
+            raise Exception(f'Invalid record type: {cls.record_type}')
 
     @classmethod
     def match_id(cls, idx):
