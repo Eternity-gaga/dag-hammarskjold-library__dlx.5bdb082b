@@ -25,7 +25,10 @@ def run():
         # DB is already connected to by the test suite
         pass
     else:
-        DB.connect(args.connect, database=args.database)
+        try:
+            DB.connect(args.connect, database=args.database)
+        except:
+            pass
     
     build_logical_fields(args)
     #build_auth_controlled_logical_fields(args) # disabled
@@ -189,8 +192,8 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000
         
         for i in range(start, end, inc):
-            result = DB.bibs.bulk_write(updates[i:i+inc])
-            updates[i:i+inc] = [None for x in range(inc)] # clear some memory
+            result = DB.bibs.bulk_write(updates[i:i + inc])
+            updates[i:i + inc] = [None for x in range(inc)] # clear some memory
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
@@ -204,9 +207,9 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000 
         
         for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
+            DB.handle[f'_index_{field}'].bulk_write(updates[i:i - inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) - 3) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
