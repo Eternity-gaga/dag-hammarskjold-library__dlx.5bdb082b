@@ -82,7 +82,7 @@ class DB():
             
             if re.match('mongodb\+srv://.*mongodb.net/', connection_string):
                 # appears to be an Atlas instance
-                DB.is_atlas = True
+                DB.is_atlas = False
             else:
                 DB.is_atlas = False
 
