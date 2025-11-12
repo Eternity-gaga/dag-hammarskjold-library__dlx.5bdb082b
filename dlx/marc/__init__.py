@@ -552,12 +552,52 @@ class Marc(object):
             return
 
     def get_values(self, tag, *codes, **kwargs):
+        """Returns all values from subfields with the specified codes in fields with the given tag.
+    
+        Parameters
+        ----------
+        tag : str
+            The MARC tag to get values from
+        *codes : str
+            One or more subfield codes to get values for
+        **kwargs : 
+            place : int (optional)
+                If specified, only gets values from the field at this position (0-based index)
+    
+        Returns
+        -------
+        list
+            A list of values from matching subfields
+        """
+        values = []
+        place = kwargs.get('place')
+    
         if tag[:2] == '00':
-            return [field.value for field in self.get_fields(tag)]
-            
-        values = [sub.value for sub in self.get_subfields(tag, *codes, place=kwargs.get('place'))]
-
-        return list(filter(None, values))
+            # Control field - return the field value(s) directly
+            fields = self.get_fields(tag)
+            if place is not None:
+                if place < len(fields):
+                    return [fields[place].value]
+            else:
+                return [field.value for field in fields]
+        else:
+            # Data field - get values from subfields
+            fields = self.get_fields(tag)
+            if place is not None:
+                if place < len(fields):
+                    fields = [fields[place]]
+        
+            for field in fields:
+                for code in codes:
+                    i = 0
+                    while True:
+                        val = field.get_value(code, place=i)
+                        if not val:
+                            break
+                        values.append(val)
+                        i += 1
+                    
+        return values
 
     def get_value(self, tag, code=None, *, address=[0, 0], language=None):
         if len(address) != 2:
