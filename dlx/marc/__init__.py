@@ -1272,7 +1272,7 @@ class Marc(object):
             + 'a' \
             + '22' \
             + base_address \
-            + leader[17:20] \
+            + leader[17:19] \
             + '4500'        
 
         return new_leader + directory + data
