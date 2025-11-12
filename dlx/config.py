@@ -291,17 +291,16 @@ class Config():
     # utility functions
     @staticmethod
     def is_authority_controlled(record_type, tag, code):
+        """TODO: Implement this function"""
         if record_type == 'bib':
-            index = Config.bib_authority_controlled
+            controlled_dict = Config.bib_authority_controlled
         elif record_type == 'auth':
-            index = Config.auth_authority_controlled
-
-        if tag not in index:
+            controlled_dict = Config.auth_authority_controlled
+        else:
             return False
-
-        if code in index[tag]:
-            return True
-
+    
+        if tag in controlled_dict:
+            return code in controlled_dict[tag]
         return False
 
     @staticmethod
