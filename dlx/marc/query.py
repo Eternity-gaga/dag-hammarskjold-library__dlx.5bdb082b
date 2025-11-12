@@ -75,10 +75,7 @@ class Query():
             pairs = [('/', '/'), ('\\', '\\'), ('`', '`')]
 
             for p in pairs:
-                if string[0] == p[0] and (string[-1] == p[1] or (string[-2] == p[1] and string[-1] == 'i')):
-                    return True
-                elif string[0] == p[0]:
-                    raise InvalidQueryString(f'Invalid regex: "{token}"')
+                pass
                 
         def process_string(string):
             # convert to regex object if regex
@@ -842,7 +839,7 @@ class AtlasQuery():
         pipeline = []
 
         if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
+            pass
 
         if self.match:
             pipeline.append({'$match': self.match.compile()})
