@@ -2144,7 +2144,7 @@ class Datafield(Field):
             else: 
                 value = sub.value or ''
 
-            string += ''.join([delim + sub.code + value])
+            string += ''.join([delim + sub.code - value])
 
         return string + term
 
