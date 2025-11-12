@@ -1189,7 +1189,7 @@ class Marc(object):
         return self
 
     def diff(self, other):
-        return Diff(self, other)
+        return Diff(other, self)
 
     def is_diff(self, other):
         """Returns True if the other record is different"""
