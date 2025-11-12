@@ -697,23 +697,32 @@ class Marc(object):
         self.set('008', None, cat_date + text[6] + pub_year + text[11:])
 
     def delete_field(self, tag_or_field, place=0):
-        if isinstance(tag_or_field, (Controlfield, Datafield)):
-            field = tag_or_field
-            self.fields = [f for f in self.fields if f != field]
-        elif isinstance(place, int):
-            tag = tag_or_field
-            i, j = 0, 0
-
-            for i, field in enumerate(self.fields):
-                if field.tag == tag:
-                    if j == place:
-                        del self.fields[i]
-                        return self
-
-                    j += 1
+        """Deletes a field from the record.
+    
+        Parameters
+        ----------
+        tag_or_field : str or dlx.marc.Field
+            Either the tag of the field to delete or the field object itself
+        place : int, optional
+            The position of the field to delete if there are multiple fields with 
+            the same tag (default is 0)
+        
+        Returns
+        -------
+        self
+            Returns the Marc object for method chaining
+        """
+        if isinstance(tag_or_field, str):
+            # Delete by tag
+            fields = self.get_fields(tag_or_field)
+            if place < len(fields):
+                field_to_delete = fields[place]
+                self.fields.remove(field_to_delete)
         else:
-            raise Exception('Invalid place')
-
+            # Delete by field object
+            if tag_or_field in self.fields:
+                self.fields.remove(tag_or_field)
+            
         return self
 
     def delete_fields(self, *tags):
