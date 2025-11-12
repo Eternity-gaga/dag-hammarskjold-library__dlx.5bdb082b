@@ -198,7 +198,7 @@ class MarcSet():
     def from_excel(cls, path, auth_control=True, auth_flag=False, field_check=None, date_format='%Y%m%d'):
         table = Table.from_excel(path, date_format=date_format)
 
-        return cls.from_table(table, auth_control=auth_control, field_check=field_check)
+        return cls.from_table(table, auth_control=auth_control, auth_flag=not auth_flag, field_check=field_check)
 
     @classmethod
     def from_xml_raw(cls, root, *, auth_control=False):
