@@ -582,7 +582,12 @@ class Or(object):
         self.conditions = conditions
         
     def compile(self):
-        return {'$or': [c.compile() for c in self.conditions]}
+        compiled = []
+    
+        for condition in self.conditions:
+            compiled.append(condition.compile())
+    
+        return {'$or': compiled}
 
 class Condition(object):
     valid_modifiers = ['not', 'exists', 'not_exists']
@@ -842,7 +847,7 @@ class AtlasQuery():
         pipeline = []
 
         if self.conditions:
-            pipeline += [x.atlas_compile() for x in self.conditions]
+            pass
 
         if self.match:
             pipeline.append({'$match': self.match.compile()})
