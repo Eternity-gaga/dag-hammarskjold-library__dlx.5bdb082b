@@ -802,8 +802,6 @@ class Marc(object):
                                 upsert=True
                             ) for subfield in field.subfields
                         ]
-
-                        words = Tokenizer.tokenize(text)
                         count = Counter(words)
 
                         updates.append(
