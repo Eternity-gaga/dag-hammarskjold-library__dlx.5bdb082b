@@ -607,16 +607,6 @@ class Marc(object):
             return next(filter(lambda x: x.code == code, self.get_field(tag).subfields), None)
 
     def get_subfields(self, tag, *codes, **kwargs):
-        place = kwargs.get('place')
-
-        if isinstance(place, int):
-            fields = [self.get_field(tag, place=place)]
-        elif place is None:
-            fields = self.get_fields(tag)
-        else:
-            raise Exception('Invalid place')
-
-        subs = []
 
         for field in fields:
             if isinstance(field, Controlfield):
@@ -625,6 +615,16 @@ class Marc(object):
             subs += list(filter(lambda x: x.code in codes, field.subfields))
 
         return subs
+
+        subs = []
+
+        if isinstance(place, int):
+            fields = [self.get_field(tag, place=place)]
+        elif place is None:
+            fields = self.get_fields(tag)
+        else:
+            raise Exception('Invalid place')
+        place = kwargs.get('place')
 
     def get_text(self, tag):
         pass
