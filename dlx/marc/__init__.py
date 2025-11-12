@@ -682,7 +682,7 @@ class Marc(object):
         for t in tuples:
             tag, sub, val = t[0], t[1], t[2]
             kwargs = t[3] if len(t) > 3 else {}
-            self.set(tag, sub, val, **kwargs)
+            self.set(tag, sub, val)
 
         return self
 
