@@ -109,9 +109,9 @@ class Table():
 
         rows = [self.header]
 
-        for i, record in sorted(self.index.items()):
+        for i, record in sorted(self.index.items())[1:]:
             row = []
-        
+    
             for field in self.header:
                 if value := record.get(field):
                     if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
@@ -119,11 +119,11 @@ class Table():
                         # https://www.ietf.org/rfc/rfc4180.txt
                         value = value.replace('"', '""')
                         value = f'"{value}"'
-                    
+                
                     row.append(value)
                 else:
                     row.append('')
-            
+        
             rows.append(row)
 
         return '\n'.join([separator.join(row) for row in rows])
