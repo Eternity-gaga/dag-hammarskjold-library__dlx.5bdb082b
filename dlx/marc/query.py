@@ -18,6 +18,9 @@ class WildcardRegex(Regex):
         super().__init__(string, 'i')
     
 class Query():
+
+    def add_condition(self, *conditions):
+        self.conditions += conditions
     @classmethod
     def from_string(cls, string, *, record_type='bib', modifier=None):
         # todo: indicators, all-subfield
@@ -522,12 +525,6 @@ class Query():
 
         return self
         
-    def __init__(self, *conditions):
-        self.record_type = None
-        self.conditions = conditions or []
-
-    def add_condition(self, *conditions):
-        self.conditions += conditions
 
     def compile(self):
         compiled = []
@@ -547,11 +544,14 @@ class Query():
         else:
             return {'$and': compiled}
 
-    def to_dict(self):
-        return self.compile()
-
     def to_json(self):
         return dumps(self.compile())
+
+    def to_dict(self):
+        return self.compile()
+    def __init__(self, *conditions):
+        self.record_type = None
+        self.conditions = conditions or []
 
     def to_string(self):
         for c in self.conditions:
