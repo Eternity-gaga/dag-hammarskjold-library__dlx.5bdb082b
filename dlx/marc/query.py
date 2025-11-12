@@ -757,6 +757,12 @@ class Raw():
     """Raw MongoDB query document condition"""
     
     def __init__(self, doc, *, record_type=None):
+        """Raw MongoDB query document condition
+    
+        Args:
+            doc: The raw MongoDB query document
+            record_type: Optional record type ('bib' or 'auth')
+        """
         self.condition = doc
         self.record_type = record_type
         
