@@ -2018,9 +2018,27 @@ class Datafield(Field):
         return [self.ind1, self.ind2]
 
     def get_value(self, code, *, place=0):
-        sub = self.get_subfield(code, place=place)
-
-        return sub.value if sub else ''
+        """Returns the value of the specified subfield code at the given position.
+    
+        Parameters
+        ----------
+        code : str
+            The subfield code to look for
+        place : int, optional
+            The position/index of the subfield to return (default is 0)
+        
+        Returns
+        -------
+        str or None
+            The subfield value if found, else None
+        """
+        count = 0
+        for subfield in self.subfields:
+            if subfield.code == code:
+                if count == place:
+                    return subfield.value
+                count += 1
+        return None
 
     def get_values(self, *codes):
         values = []
