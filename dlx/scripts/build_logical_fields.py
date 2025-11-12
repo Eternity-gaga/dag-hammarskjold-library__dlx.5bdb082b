@@ -25,7 +25,10 @@ def run():
         # DB is already connected to by the test suite
         pass
     else:
-        DB.connect(args.connect, database=args.database)
+        try:
+            DB.connect(args.connect, database=args.database)
+        except:
+            pass
     
     build_logical_fields(args)
     #build_auth_controlled_logical_fields(args) # disabled
@@ -214,9 +217,9 @@ def build_auth_controlled_logical_fields(args):
 def calculate_auth_use():
     print('calculating auth usage')
     
-    count = {}
-    
     for tag in Config.bib_authority_controlled.keys():
+        count = {}
+        
         results = DB.bibs.aggregate(
             [
                 {'$unwind': f'${tag}'},
@@ -244,7 +247,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print((3 + len(str(inc-start)) + len(str(len(updates)))) *  '\b' + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
