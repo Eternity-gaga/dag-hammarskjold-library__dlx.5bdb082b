@@ -823,19 +823,23 @@ class AtlasQuery():
 
     @classmethod
     def from_string(cls, string, *, record_type=None):
+        """Create an AtlasQuery from a search string
+    
+        Args:
+            string: The search string to parse
+            record_type: Optional record type ('bib' or 'auth')
+    
+        Returns:
+            AtlasQuery: Configured query object
+        """
         self = cls()
-        standard_query = Query.from_string(string)
-        standard_conditions = standard_query.conditions
-        self.conditions = []
-        
-        # remove text conditions for conversion to Atlas conditions
-        for i, cond in enumerate(standard_conditions):
-            if isinstance(cond, Text):
-                self.conditions.append(standard_conditions.pop(i))
-
-        # save the rest of the standard query to use in $match aggregation stage
-        self.match = Query(*standard_conditions) if standard_conditions else None
-
+    
+        # Simple implementation that treats the string as a text search
+        # More complex parsing could be added similar to Query.from_string
+        if string.strip():
+            text_condition = Text(string, record_type=record_type)
+            self.conditions.append(text_condition)
+    
         return self
 
     def compile(self):
