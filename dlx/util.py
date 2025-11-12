@@ -72,18 +72,14 @@ class Table():
         return self.index[rowx][field_name]
             
     def to_list(self):
-        output = []
-        output.append(self.header)
-        
-        for temp_id in self.index.keys():
-            row = []
-
-            for field_name in self.index[temp_id].keys():
-                row.append(self.index[temp_id][field_name])
-            
-            output.append(row)
-            
-        return output
+        """Convert the table data back to a list of lists format with header as first row"""
+        result = [self.header]
+        for rowx in sorted(self.index.keys()):
+            row_data = []
+            for field in self.header:
+                row_data.append(self.index[rowx].get(field, ''))
+            result.append(row_data)
+        return result
         
     def to_html(self,**kwargs):
         # todo: refactor
