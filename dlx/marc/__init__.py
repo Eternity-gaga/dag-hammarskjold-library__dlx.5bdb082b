@@ -2202,31 +2202,67 @@ class Literal(Subfield):
         return {'code': self.code, 'value': self.value}
 
 class Linked(Subfield):
+
     def __init__(self, code, xref):
+        """Initialize a Linked subfield that references an authority record.
+        
+        Parameters
+        ----------
+        code : str
+            The subfield code
+        xref : int
+            The ID of the authority record being referenced
+        """
         self.code = code
         self.xref = int(xref)
-        self._value = None
 
     @property
     def value(self):
-        value = Auth.lookup(self.xref, self.code)
+        """Returns the value from the linked authority record.
         
-        if not value:
-            warn(f'Linked authority {self.xref} not found')
-            
-        return value
+        Returns
+        -------
+        str
+            The value from the authority record for this subfield code
+        """
+        return Auth.lookup(self.xref, self.code)
 
     def translated(self, language):
+        """Returns the translated value from the linked authority record.
+        
+        Parameters
+        ----------
+        language : str
+            The language code to get the translation for
+            
+        Returns
+        -------
+        str
+            The translated value from the authority record
+        """
         return Auth.lookup(self.xref, self.code, language)
 
     def to_bson(self):
+        """Serializes the Linked subfield to BSON format.
+        
+        Returns
+        -------
+        bson.SON
+            The subfield in BSON format with code and xref
+        """
         b = SON()
         b['code'], b['xref'] = self.code, self.xref
-
         return b
 
     def to_dict(self):
-        return {'code': self.code, 'value': self.value, 'xref': self.xref}
+        """Serializes the Linked subfield to a dictionary.
+        
+        Returns
+        -------
+        dict
+            The subfield as a dictionary with code and xref
+        """
+        return {'code': self.code, 'xref': self.xref}
 
 ### Matcher classes
 # deprecated
