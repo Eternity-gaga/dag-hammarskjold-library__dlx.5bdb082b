@@ -28,7 +28,6 @@ def run():
     cls = BibSet if args.type == 'bib' else AuthSet
     start = int(args.start) or 0
     end = list(cls.from_query({}, sort=[('_id', -1)], limit=1).records)[0].id if DB.database_name != 'testing' else 1 # doesn't work in the test for some reason
-    inc = 10000
     tags = set()
     exclude_fields = [] #list(Config.bib_logical_fields.keys() if args.type == 'bib' else Config.auth_logical_fields.keys())
     exclude_fields += ['words', 'text']
@@ -39,11 +38,7 @@ def run():
     # chunks
     for i in range(start, end, inc):
         print(f'{i+1}-{i+inc}', end='', flush=True)
-
-        # records
-        updates, record_updates, start_time = {}, [], time.time()
         to_set = {}
-        seen = {}
 
         for record in cls.from_query({'$and': [{'_id': {'$gte': i}}, {'_id': {'$lte': i + inc}}]}):
             all_text, all_words, tagindex = [], [], {}
@@ -54,10 +49,8 @@ def run():
 
                 # concatenated subfield text
                 text = ' '.join(filter(None, [x.value for x in field.subfields]))
-                scrubbed = Tokenizer.scrub(text)
                 all_text.append(scrubbed)
                 words = list(Counter(Tokenizer.tokenize(scrubbed)).keys())
-                all_words += words
 
                 # skip if exists 
                 if seen.get(field.tag, {}).get(text, {}).get('subfields'):
