@@ -25,7 +25,7 @@ class AuthException(Exception):
 
 class InvalidAuthXref(AuthException):
     def __init__(self, rtype, tag, code, xref):
-        super().__init__(f'xref (auth#) is invalid: {tag}, {code}, {xref}')
+        super().__init__(f'xref is invalid: {tag}, {code}, {xref}')
 
 class InvalidAuthValue(AuthException):
     def __init__(self, rtype, tag, code, value):
