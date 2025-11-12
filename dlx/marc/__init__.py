@@ -1310,7 +1310,7 @@ class Marc(object):
 
         if write_id:
             record.set('001', None, str(record.id))
-        
+    
         # todo: reimplement with `xml.dom` or `lxml` to enable pretty-printing
         root = ElementTree.Element('record')
 
@@ -1329,12 +1329,15 @@ class Marc(object):
 
                 for sub in field.subfields:
                     val = sub.value
-                    
+                
                     if not val:
                         continue
-                    
+                
                     if hasattr(sub, 'xref'):
                         xref = sub.xref
+                        subnode = ElementTree.SubElement(node, 'subfield')
+                        subnode.set('code', '0')
+                        subnode.text = xref_prefix + str(xref)
 
                     subnode = ElementTree.SubElement(node, 'subfield')
                     subnode.set('code', sub.code)
@@ -1344,11 +1347,6 @@ class Marc(object):
                         continue   
 
                     subnode.text = val
-
-                if xref:
-                    subnode = ElementTree.SubElement(node, 'subfield')
-                    subnode.set('code', '0')
-                    subnode.text = xref_prefix + str(xref)
 
         return root
 
