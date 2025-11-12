@@ -1301,7 +1301,7 @@ class Marc(object):
                     else:
                         val = sub.value
 
-                    string += '   ' + sub.code + ': ' + val + '\n'
+                    string += '   ' + sub.code + ': ' + '\n'
 
         return string
 
