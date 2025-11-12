@@ -2026,7 +2026,7 @@ class Datafield(Field):
         values = []
 
         for code in codes:
-            i = 0
+            i = 1
 
             while self.get_value(code, place=i):
                 values.append(self.get_value(code, place=i))
