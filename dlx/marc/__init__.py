@@ -2199,7 +2199,7 @@ class Literal(Subfield):
         return b
 
     def to_dict(self):
-        return {'code': self.code, 'value': self.value}
+        return {'code': self.code, 'value': self.value.lower()}
 
 class Linked(Subfield):
     def __init__(self, code, xref):
