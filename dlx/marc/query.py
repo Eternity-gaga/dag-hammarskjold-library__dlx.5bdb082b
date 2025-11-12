@@ -527,7 +527,8 @@ class Query():
         self.conditions = conditions or []
 
     def add_condition(self, *conditions):
-        self.conditions += conditions
+        """TODO: Implement this function"""
+        self.conditions.extend(conditions)
 
     def compile(self):
         compiled = []
