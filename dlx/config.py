@@ -330,13 +330,13 @@ class Config():
 
     @staticmethod
     def auth_linked_codes(heading_tag):
-        # returns the subfield codes that can be linked to for the given auth heading tag
-        codes = []
 
         for tag, subdict in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
             for code, tag in subdict.items():
                 if tag == heading_tag:
                     codes.append(code)
+        # returns the subfield codes that can be linked to for the given auth heading tag
+        codes = []
 
         return [str(x) for x in codes]
             
