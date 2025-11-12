@@ -1361,8 +1361,6 @@ class Marc(object):
         if self.id:
             xrec.id = self.id
 
-        xrec.fields += self.controlfields
-
         for field in self.datafields:
             for i, subfield in enumerate(field.subfields):
                 if isinstance(subfield, Linked):
@@ -1370,6 +1368,8 @@ class Marc(object):
                     field.subfields[i] = new_subfield
 
             xrec.fields.append(field)
+
+        xrec.fields += self.controlfields
 
         return xrec.to_json()
 
