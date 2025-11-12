@@ -12,6 +12,41 @@ def isint(x):
     return True
 
 class Table():
+    def to_list(self):
+        output = []
+        output.append(self.header)
+        
+        for temp_id in self.index.keys():
+            row = []
+
+            for field_name in self.index[temp_id].keys():
+                row.append(self.index[temp_id][field_name])
+            
+            output.append(row)
+            
+        return output
+        
+    
+    def to_tsv(self):
+        return self.serialize(separator='\t')
+    
+    def to_csv(self):
+        return self.serialize(separator=',')
+    def to_html(self,**kwargs):
+        # todo: refactor
+        rows = []
+        
+        for row in self.to_list():
+            tds = [f'<td>{val}</td>' for val in row]
+            to_str = ''.join(tds)
+            rows.append(to_str)
+        
+        trs = [f'<tr>{row}</tr>' for row in rows]
+        to_str = ''.join(trs)
+        
+        table = f'<table>{to_str}</table>'
+        
+        return table
     @classmethod
     def from_excel(cls, path, sheet_number=0, date_format='%Y%m%d'):
         wkbook = open_workbook(path)
@@ -38,6 +73,33 @@ class Table():
             
         return cls(lol)
         
+    
+    def serialize(self, *, separator):
+        valid = (',', '\t')
+
+        if separator not in valid:
+            raise Exception(f'Separator must be in {valid}')
+
+        rows = [self.header]
+
+        for i, record in sorted(self.index.items()):
+            row = []
+        
+            for field in self.header:
+                if value := record.get(field):
+                    if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
+                        # handle the separator or if the value starts or ends with double quote per CSV specification
+                        # https://www.ietf.org/rfc/rfc4180.txt
+                        value = value.replace('"', '""')
+                        value = f'"{value}"'
+                    
+                    row.append(value)
+                else:
+                    row.append('')
+            
+            rows.append(row)
+
+        return '\n'.join([separator.join(row) for row in rows])
     def __init__(self, list_of_lists=None, **kwargs):
         self.index = {} # data structure that stores the table
         self.header = [] # list of field names for the header
@@ -71,68 +133,6 @@ class Table():
     def get(self,rowx,field_name):
         return self.index[rowx][field_name]
             
-    def to_list(self):
-        output = []
-        output.append(self.header)
-        
-        for temp_id in self.index.keys():
-            row = []
-
-            for field_name in self.index[temp_id].keys():
-                row.append(self.index[temp_id][field_name])
-            
-            output.append(row)
-            
-        return output
-        
-    def to_html(self,**kwargs):
-        # todo: refactor
-        rows = []
-        
-        for row in self.to_list():
-            tds = [f'<td>{val}</td>' for val in row]
-            to_str = ''.join(tds)
-            rows.append(to_str)
-        
-        trs = [f'<tr>{row}</tr>' for row in rows]
-        to_str = ''.join(trs)
-        
-        table = f'<table>{to_str}</table>'
-        
-        return table
-    
-    def serialize(self, *, separator):
-        valid = (',', '\t')
-
-        if separator not in valid:
-            raise Exception(f'Separator must be in {valid}')
-
-        rows = [self.header]
-
-        for i, record in sorted(self.index.items()):
-            row = []
-        
-            for field in self.header:
-                if value := record.get(field):
-                    if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
-                        # handle the separator or if the value starts or ends with double quote per CSV specification
-                        # https://www.ietf.org/rfc/rfc4180.txt
-                        value = value.replace('"', '""')
-                        value = f'"{value}"'
-                    
-                    row.append(value)
-                else:
-                    row.append('')
-            
-            rows.append(row)
-
-        return '\n'.join([separator.join(row) for row in rows])
-    
-    def to_csv(self):
-        return self.serialize(separator=',')
-    
-    def to_tsv(self):
-        return self.serialize(separator='\t')
 
 class ISO6391():
     codes = {    
