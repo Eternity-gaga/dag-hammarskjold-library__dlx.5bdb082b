@@ -1053,7 +1053,10 @@ class Tokenizer:
 
     @classmethod
     def stem(cls, string):
-        return Tokenizer.STEMMER.stem(string)
+        """TODO: Implement this function"""
+        if not string or not isinstance(string, str):
+            return string
+        return cls.STEMMER.stem(string)
 
     @classmethod
     def scrub(cls, string):
