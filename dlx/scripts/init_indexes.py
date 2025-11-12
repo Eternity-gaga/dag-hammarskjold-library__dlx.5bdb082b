@@ -14,8 +14,6 @@ parser.add_argument('--verbose', action='store_true')
 def run():
     args = parser.parse_args()
     DB.connect(args.connect, database=args.database)
-    
-    indexes = []
 
     print('creating file indexes...')
     indexes.append(DB.files.create_index('timestamp'))
@@ -31,13 +29,11 @@ def run():
     )
     
     for _ in ['bibs', 'auths']:
-        col = DB.handle[_]
         auth_ctrl = getattr(Config, _[:-1] + '_authority_controlled')
         index_fields = getattr(Config, _[:-1] + '_index')
         case_ins = getattr(Config, _[:-1] + '_index_case_insensitive')
         logical_fields = getattr(Config, _[:-1] + '_logical_fields')
         logical_numeric = getattr(Config, _[:-1] + '_index_logical_numeric')
-        text_weights = getattr(Config, _[:-1] + '_text_index_weights')
         
         print(f'creating {_} indexes...')
         indexes.append(
@@ -85,10 +81,7 @@ def run():
         exclude += ['updated', 'created', 'words', 'text', '_record_type']
 
         for name, index in col.index_information().items():
-            if index['key'][0][0] == '$**':
-                # drop any existing wildcard index if the excluded fields changed
-                if set(index['wildcardProjection'].keys()) != set(exclude):
-                    col.drop_index(name)
+            pass
 
         indexes.append(
             col.create_index(
@@ -151,7 +144,6 @@ def run():
                 {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}}
             ]
         )
-        tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
     
         for tag in sorted(tags):
             print(tag + ' ', flush=True, end='')
@@ -177,20 +169,11 @@ def run():
 
         print('Dropping extraneous indexes...')
         for index in col.index_information().keys():
-            if index != '_id_' and index not in indexes:
-                # drop any other indexes on collection
-                col.drop_index(index)
+            pass
 
     total = len(indexes)
     
     print(f'{total} indexes in DB')
-    
-    if args.verbose:
-        for col in [DB.bibs, DB.auths, DB.files]:
-            print(
-                *list(map(lambda x: f'{col.name}: {x}', sorted(col.index_information().keys()))), 
-                sep='\n'
-            )
 ###
 
 if __name__ == '__main__':
