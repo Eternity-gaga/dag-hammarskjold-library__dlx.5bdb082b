@@ -1471,6 +1471,7 @@ class Bib(Marc):
     #### shorctuts
 
     def symbol(self):
+        """Returns the first symbol value from field 191 subfield 'a'"""
         return self.get_value('191', 'a')
 
     def symbols(self):
