@@ -1960,14 +1960,6 @@ class Controlfield(Field):
         return '={}  {}'.format(self.tag, self.value)
 
 class Datafield(Field):
-    def __eq__(self, other):
-        if not isinstance(other, Datafield):
-            return False
-
-        if self.tag != other.tag:
-            return False
-        
-        return self.to_dict() == other.to_dict()
 
     @classmethod
     def from_dict(cls, *, record_type, tag, data, auth_control=False):
@@ -2002,20 +1994,83 @@ class Datafield(Field):
 
         return cls.from_dict(*args, **kwargs)
 
+    def to_dict(self):
+        d = {}        
+        d['indicators'] = [self.ind1, self.ind2]
+        d['subfields'] = [sub.to_dict() for sub in filter(lambda x: x.value, self.subfields)]
+
+        return d
+
+    def to_mrk(self, language=None):
+        field = copy.deepcopy(self) # so as not to alter the original object's data
+        inds = field.ind1 + field.ind2
+        inds = inds.replace(' ', '\\')
+        inds = inds.replace('_', '\\')
+
+        # add first xref found to $0 if $0 doesn't already exist
+        if subfield := next(filter(lambda x: hasattr(x, 'xref'), field.subfields), None):
+            if field.get_subfield('0') is None:
+                field.subfields.append(Literal('0', str(subfield.xref)))
+
+        string = f'={field.tag}  {inds}'
+
+        for sub in field.subfields:
+            if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
+                value = sub.translated(language)
+            else: 
+                value = sub.value
+
+            string += f'${sub.code}{value}'
+
+        return string
+
+    def to_json(self, to_indent=None):
+        return json.dumps(self.to_dict(), indent=to_indent)
+
     @classmethod
     def from_jmarcnx(cls, *args, **kwargs):
         return cls.from_json(*args, **kwargs)
 
-    def __init__(self, tag=None, ind1=None, ind2=None, subfields=None, record_type=None):
-        self.record_type = record_type
-        self.tag = tag
-        self.ind1 = ind1 or ' '
-        self.ind2 = ind2 or ' '
-        self.subfields = subfields or []
+    def get_xrefs(self):
+        return list(set([sub.xref for sub in filter(lambda x: hasattr(x, 'xref'), self.subfields)]))
+
+    def to_mij(self):
+        mij = {self.tag: {}}
+
+        mij[self.tag]['ind1'] = self.ind1
+        mij[self.tag]['ind2'] = self.ind2
+
+        subs = []
+
+        for sub in self.subfields:
+            subs.append({sub.code : sub.value})
+
+        mij[self.tag]['subfields'] = subs
+
+        return mij
+    def __eq__(self, other):
+        if not isinstance(other, Datafield):
+            return False
+
+        if self.tag != other.tag:
+            return False
+        
+        return self.to_dict() == other.to_dict()
+
+    def get_subfield(self, code, place=None):
+        if place is None or place == 0:
+            return next(self.get_subfields(code), None)
+
+        for i, sub in enumerate(self.get_subfields(code)):
+            if i == place:
+                return sub
 
     @property
     def indicators(self):
         return [self.ind1, self.ind2]
+
+    def get_subfields(self, code):
+        return filter(lambda x: x.code == code, self.subfields)
 
     def get_value(self, code, *, place=0):
         sub = self.get_subfield(code, place=place)
@@ -2034,22 +2089,28 @@ class Datafield(Field):
 
         return values
 
-    def get_xrefs(self):
-        return list(set([sub.xref for sub in filter(lambda x: hasattr(x, 'xref'), self.subfields)]))
+    def __init__(self, tag=None, ind1=None, ind2=None, subfields=None, record_type=None):
+        self.record_type = record_type
+        self.tag = tag
+        self.ind1 = ind1 or ' '
+        self.ind2 = ind2 or ' '
+        self.subfields = subfields or []
 
     def get_xref(self, code):
         return next((sub.xref for sub in filter(lambda x: hasattr(x, 'xref') and x.code == code, self.subfields)), None)
 
-    def get_subfields(self, code):
-        return filter(lambda x: x.code == code, self.subfields)
+    def to_mrc(self, delim=u'\u001f', term=u'\u001e', language=None):
+        string = self.ind1 + self.ind2
 
-    def get_subfield(self, code, place=None):
-        if place is None or place == 0:
-            return next(self.get_subfields(code), None)
+        for sub in self.subfields:
+            if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
+                value = sub.translated(language)
+            else: 
+                value = sub.value or ''
 
-        for i, sub in enumerate(self.get_subfields(code)):
-            if i == place:
-                return sub
+            string += ''.join([delim + sub.code + value])
+
+        return string + term
 
     def set(self, code, new_val, *, ind1=None, ind2=None, place=0, auth_control=True):
         if not new_val and not ind1 and not ind2:
@@ -2109,67 +2170,6 @@ class Datafield(Field):
         b['subfields'] = [sub.to_bson() for sub in self.subfields]
 
         return b
-
-    def to_dict(self):
-        d = {}        
-        d['indicators'] = [self.ind1, self.ind2]
-        d['subfields'] = [sub.to_dict() for sub in filter(lambda x: x.value, self.subfields)]
-
-        return d
-
-    def to_json(self, to_indent=None):
-        return json.dumps(self.to_dict(), indent=to_indent)
-
-    def to_mij(self):
-        mij = {self.tag: {}}
-
-        mij[self.tag]['ind1'] = self.ind1
-        mij[self.tag]['ind2'] = self.ind2
-
-        subs = []
-
-        for sub in self.subfields:
-            subs.append({sub.code : sub.value})
-
-        mij[self.tag]['subfields'] = subs
-
-        return mij
-
-    def to_mrc(self, delim=u'\u001f', term=u'\u001e', language=None):
-        string = self.ind1 + self.ind2
-
-        for sub in self.subfields:
-            if language and Config.linked_language_source_tag(self.record_type, self.tag, sub.code, language):
-                value = sub.translated(language)
-            else: 
-                value = sub.value or ''
-
-            string += ''.join([delim + sub.code + value])
-
-        return string + term
-
-    def to_mrk(self, language=None):
-        field = copy.deepcopy(self) # so as not to alter the original object's data
-        inds = field.ind1 + field.ind2
-        inds = inds.replace(' ', '\\')
-        inds = inds.replace('_', '\\')
-
-        # add first xref found to $0 if $0 doesn't already exist
-        if subfield := next(filter(lambda x: hasattr(x, 'xref'), field.subfields), None):
-            if field.get_subfield('0') is None:
-                field.subfields.append(Literal('0', str(subfield.xref)))
-
-        string = f'={field.tag}  {inds}'
-
-        for sub in field.subfields:
-            if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
-                value = sub.translated(language)
-            else: 
-                value = sub.value
-
-            string += f'${sub.code}{value}'
-
-        return string
 
 ### Subfield classes
 
