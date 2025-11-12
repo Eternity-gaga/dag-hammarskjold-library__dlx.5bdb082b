@@ -324,7 +324,15 @@ class ISO6391():
     
     @classmethod
     def language_by_code(cls, code):
-        return cls.codes[code]
+        """Returns the language name for a given 2-letter ISO 639-1 code
+    
+        Args:
+            code: A 2-letter language code (e.g. 'en', 'es')
+    
+        Returns:
+            The full language name if found, otherwise None
+        """
+        return cls.codes.get(code.lower())
 
 class AsciiMap:
     data = {
