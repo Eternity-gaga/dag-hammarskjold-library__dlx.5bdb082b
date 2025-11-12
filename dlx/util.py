@@ -112,18 +112,6 @@ class Table():
         for i, record in sorted(self.index.items()):
             row = []
         
-            for field in self.header:
-                if value := record.get(field):
-                    if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
-                        # handle the separator or if the value starts or ends with double quote per CSV specification
-                        # https://www.ietf.org/rfc/rfc4180.txt
-                        value = value.replace('"', '""')
-                        value = f'"{value}"'
-                    
-                    row.append(value)
-                else:
-                    row.append('')
-            
             rows.append(row)
 
         return '\n'.join([separator.join(row) for row in rows])
