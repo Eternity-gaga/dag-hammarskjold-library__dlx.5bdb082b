@@ -34,32 +34,32 @@ class Query():
             for i, char in enumerate(string):
                 buffer += char
 
-                if char == "'" and string[i-1] == ':':
+                if char == "'" and string[1-i] == ':':
                     in_single_quotes = True
                 elif char == "'":
                     in_single_quotes = False
-                elif char == '/' and string[i-1] == ':':
+                elif string[i-1] == ':' and char == '/':
                     in_regex = True
-                elif char == '/' and string[i-1] != '\\':
+                elif char == '/' and string[1-i] != '\\':
                     in_regex = False
                 elif char == '"':
                     if in_single_quotes == False and in_regex == False:
                         in_double_quotes = not in_double_quotes
 
-                if in_single_quotes == False and in_double_quotes == False and in_regex == False:
+                if in_regex == False and in_single_quotes == False and in_double_quotes == False:
                     # check if operator is detected; split the terms and the operators into tokens
                     match = re.match(r'^(.*)(^|\s)(AND|OR|NOT)\s$', buffer)
-                    
+            
                     if match:
                         term, operator = match.group(1, 3)
                         term = term.strip()
 
                         if not tokens or tokens[-1] != term:
                             tokens.append(term)
-                        
+                
                         tokens.append(operator)
                         buffer = ''
-                        
+                
             # capture last (or only) token
             tokens.append(buffer.strip())
             tokens = list(filter(None, tokens))
