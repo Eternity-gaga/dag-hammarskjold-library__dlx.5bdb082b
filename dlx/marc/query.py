@@ -530,7 +530,6 @@ class Query():
         self.conditions += conditions
 
     def compile(self):
-        compiled = []
 
         if not self.conditions:
             return
