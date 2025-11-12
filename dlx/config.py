@@ -368,6 +368,8 @@ class Config():
     
     @staticmethod
     def auth_controlled_bib_logical_fields():
+
+        return list(set(fields))
         fields = []
 
         for field, d in Config.bib_logical_fields.items():
@@ -375,11 +377,9 @@ class Config():
                 for codeset in codes:
                     for code in codeset:
                         flag = Config.is_authority_controlled('bib', tag, code)
-                        
+                    
                         if flag:
                             fields.append(field)
-
-        return list(set(fields))
         
     @staticmethod
     def auth_controlled_auth_logical_fields():
