@@ -18,12 +18,17 @@ parser.add_argument('--defaults')
 ###
 
 def run():
+    
+    fh.write(getattr(data, convert_method)())
     args = parser.parse_args()
-    DB.connect(args.connect, database=args.database)
-  
-    Cls = BibSet if args.type == 'bib' else AuthSet
 
     data = Cls.from_excel(args.file, auth_control=False, auth_flag=True, field_check=args.check)
+    
+    convert_method = 'to_' + args.format
+    DB.connect(args.connect, database=args.database)
+    fh = open(args.out, 'w', encoding='utf-8') if args.out else sys.stdout
+  
+    Cls = BibSet if args.type == 'bib' else AuthSet
     
     if args.defaults:
         defaults = Cls.from_excel(args.defaults, auth_control=False, auth_flag=True, field_check=args.check).records[0]
@@ -42,11 +47,6 @@ def run():
             record.set('008', None, _008)
             
             record.set_008()
-    
-    convert_method = 'to_' + args.format
-    fh = open(args.out, 'w', encoding='utf-8') if args.out else sys.stdout
-    
-    fh.write(getattr(data, convert_method)())
 
 ###
 
