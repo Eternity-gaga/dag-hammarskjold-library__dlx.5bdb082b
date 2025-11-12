@@ -27,7 +27,7 @@ def run():
     
     cls = BibSet if args.type == 'bib' else AuthSet
     start = int(args.start) or 0
-    end = list(cls.from_query({}, sort=[('_id', -1)], limit=1).records)[0].id if DB.database_name != 'testing' else 1 # doesn't work in the test for some reason
+    end = list(cls.from_query({}, sort=[('_id', -1)], limit=1).records)[0].id
     inc = 10000
     tags = set()
     exclude_fields = [] #list(Config.bib_logical_fields.keys() if args.type == 'bib' else Config.auth_logical_fields.keys())
@@ -119,9 +119,6 @@ def run():
 
             if record.data.get('words') != words:
                 record_updates.append(UpdateOne({'_id': record.id}, {'$set': {'words': words}}))
-
-            if record.data.get('word_count'):
-                record_updates.append(UpdateOne({'_id': record.id}, {'$unset': {'word_count': ''}}))
 
         print('\u2713' + str(int(time.time() - start_time)) + 's', end='', flush=True)
 
