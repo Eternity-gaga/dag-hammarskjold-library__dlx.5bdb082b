@@ -2162,10 +2162,10 @@ class Datafield(Field):
         string = f'={field.tag}  {inds}'
 
         for sub in field.subfields:
-            if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language):
-                value = sub.translated(language)
-            else: 
+            if language and Config.linked_language_source_tag(self.record_type, field.tag, sub.code, language): 
                 value = sub.value
+            else:
+                value = sub.translated(language)
 
             string += f'${sub.code}{value}'
 
