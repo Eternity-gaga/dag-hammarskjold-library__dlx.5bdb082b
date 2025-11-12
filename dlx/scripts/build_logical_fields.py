@@ -118,105 +118,87 @@ def build_logical_fields(args):
     print(f'\nupdated {c} logical fields')
 
 def build_auth_controlled_logical_fields(args):
-    if args.type == 'auth':
-        # there are no auth ctrld auth logical fields
+    """Build logical fields that are controlled by authority records"""
+    cls = BibSet if args.type == 'bib' else AuthSet
+    auth_controlled = Config.bib_authority_controlled if cls == BibSet else Config.auth_authority_controlled
+    auth_controlled_logical_fields = Config.auth_controlled_bib_logical_fields() if args.type == 'bib' else Config.auth_controlled_auth_logical_fields()
+    
+    if not auth_controlled_logical_fields:
         return
-
-    print([x for x in Config.auth_controlled_bib_logical_fields()])
-
-    #exit()
-
-    for field, tags in Config.bib_logical_fields.items():
-        if field not in Config.auth_controlled_bib_logical_fields():
+    
+    print('Building auth_cache...')
+    Auth.build_cache()
+    
+    tags, names = [], []
+    
+    for field in auth_controlled_logical_fields:
+        if args.fields and field not in args.fields:
             continue
-
-        if field != 'body':
-            continue
+            
+        tags += list(auth_controlled[field].keys())
+        names.append(field)
+    
+    names = set(names)
+    tags = set(tags)
+    
+    print(f'building auth-controlled {list(names)}')
+    
+    c = r = start = int(args.start)
+    inc = 1000
+    query = {}
+    end = cls().handle.estimated_document_count()
+    status = ''
+    
+    for i in range(start, end, inc):
+        updates, browse_updates = [], {}
         
-        values, updates, browse_updates = {}, [], {}
-        
-        for tag, groups in tags.items():                
-            print(f'building: {field}, {tag}')
-            
-            codes = []
-            
-            for group in groups: codes += group
+        for record in cls.from_query(query, sort=[('_id', DESC)], skip=i, limit=inc, projection=dict.fromkeys(tags, 1), collation=None):
+            for field, values in record.logical_fields(*list(names)).items():
+                updates.append(UpdateOne({'_id': record.id}, {'$set': {field: values}}))
+                browse_updates.setdefault(field, [])
 
-            source_tag = Config.authority_source_tag('bib', tag, codes[0])
-            
-            if source_tag is None: continue
+                for val in values:
+                    scrubbed = Tokenizer.scrub(val)
+                    words = Tokenizer.tokenize(scrubbed)
+                    count = Counter(words)
 
-            computed = DB.bibs.aggregate(
-                [ 
-                    {'$match': {f'{tag}.subfields': {'$elemMatch': {'xref': {'$exists': 1}, 'code': {'$in': codes}}}}},
-                    {'$project': {tag: 1}},
-                    {'$lookup': {'from': 'auths', 'localField': f'{tag}.subfields.xref', 'foreignField': '_id', 'as': 'matched'}},
-                    {'$project': {f'matched.{source_tag}': 1}},
-                    {'$unwind': '$matched'}
-                ]
-            )
-
-            for doc in computed:
-                rid = doc['_id']
-
-                # each doc represents one marc field
-                auth = Auth(doc['matched'])
-                value = ' '.join(auth.get_values(source_tag, *codes))
-                
-                values.setdefault(rid, {})
-                values[rid].setdefault(field, [])
-                values[rid][field].append(value)
-   
-        for rid, d in values.items():
-            for field, vals in d.items():
-                updates.append(UpdateOne({'_id': rid}, {'$set': {field: vals}}))
-                
-                for val in vals:
-                    browse_updates.setdefault(
-                        val, 
+                    browse_updates[field].append(
                         UpdateOne(
                             {'_id': val}, 
-                            {   
-                                '$setOnInsert': {'_id': val},
-                                '$addToSet': {'_record_type': {'$each': [Bib.from_id(rid).logical_fields(['_record_type']).get('_record_type')[0], args.type]}}
+                            {
+                                '$set': {
+                                    'text': f' {scrubbed} ',
+                                    'words': list(count.keys()),
+                                },
+                                '$unset': {'word_count': ''},
+                                '$addToSet': {'_record_type': {'$each': [record.logical_fields().get('_record_type')[0], args.type]}}
                             },
                             upsert=True
                         )
                     )
-                
-        print(f'updates for {field}: {len(updates)}')
-        
-        start, end, inc = 0, len(updates), 1000
-        
-        for i in range(start, end, inc):
-            result = DB.bibs.bulk_write(updates[i:i+inc])
-            updates[i:i+inc] = [None for x in range(inc)] # clear some memory
-                
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
-        if end:
-            print('\n') 
-        
-        print(f'updating {field} browse indexes')
-        
-        updates = list(browse_updates.values())
-        
-        start, end, inc = 0, len(updates), 1000 
-        
-        for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
+            backspace = '\b' * len(status)
+            r += 1
+            status = f'{r} / {end}'
+            print(backspace + status, end='', flush=True)
+
+        if updates:
+            cls().handle.bulk_write(updates, ordered=False)
+            c += len(updates)
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
-            
-        if end:
-            print('\n')
+        if browse_updates:
+            for field in auth_controlled_logical_fields:
+                if field in browse_updates:
+                    DB.handle[f'_index_{field}'].bulk_write(list(browse_updates[field]), ordered=False)
+
+    print(f'\nupdated {c} auth-controlled logical fields')
     
 def calculate_auth_use():
     print('calculating auth usage')
     
-    count = {}
-    
     for tag in Config.bib_authority_controlled.keys():
+        count = {}
+        
         results = DB.bibs.aggregate(
             [
                 {'$unwind': f'${tag}'},
