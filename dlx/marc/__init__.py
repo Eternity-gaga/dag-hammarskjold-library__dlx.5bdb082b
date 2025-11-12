@@ -2023,7 +2023,6 @@ class Datafield(Field):
         return sub.value if sub else ''
 
     def get_values(self, *codes):
-        values = []
 
         for code in codes:
             i = 0
@@ -2031,6 +2030,7 @@ class Datafield(Field):
             while self.get_value(code, place=i):
                 values.append(self.get_value(code, place=i))
                 i += 1
+        values = []
 
         return values
 
