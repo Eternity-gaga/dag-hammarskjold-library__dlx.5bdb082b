@@ -65,59 +65,6 @@ class MarcSet():
     records : iterable
     count : int
     """
-    # constructors
-
-    @classmethod
-    @Decorators.check_connected
-    def from_query(cls, *args, **kwargs):
-        """Instatiates a MarcSet object from a Pymongo database query.
-
-        Parameters
-        ----------
-        filter : (dict|bson.SON), dlx.marc.Query
-            A valid Pymongo query filter against the database or a dlx.marc.Query object
-        *args, **kwargs : 
-            Passes all remaining arguments to `pymongo.collection.Collection.find())
-
-        Returns
-        -------
-        MarcSet
-        """
-        self = cls()
-        
-        if isinstance(args[0], Query):
-            for cond in args[0].conditions:
-                #if not isinstance(cond, Or):
-                cond.record_type = self.record_type
-
-            args[0].record_type = self.record_type
-            query = args[0].compile()
-        elif isinstance(args[0], Condition):
-            args[0].record_type = self.record_type
-            query = args[0].compile()
-        elif isinstance(args[0], (list, tuple)):
-            conditions = args[0]
-            
-            for cond in conditions:
-                if not isinstance(cond, Or):
-                    cond.record_type = self.record_type
-
-            query = Query(*conditions).compile()
-        else:
-            query = args[0]
-
-        args = [query, *args[1:]]
-        self.query_params = [args, kwargs]
-        Marc = self.record_class
-        ac = kwargs.pop('auth_control', False)
-
-        if 'collation' not in kwargs and Config.marc_index_default_collation:
-            #warn('Collation not set. Using default collation set in config')
-            kwargs['collation'] = Config.marc_index_default_collation
-
-        self.records = map(lambda r: Marc(r, auth_control=ac), self.handle.find(*args, **kwargs))
-
-        return self
 
     @classmethod
     def from_aggregation(cls, *args, **kwargs):
@@ -193,12 +140,6 @@ class MarcSet():
         self.count = len(self.records)
 
         return self
-
-    @classmethod
-    def from_excel(cls, path, auth_control=True, auth_flag=False, field_check=None, date_format='%Y%m%d'):
-        table = Table.from_excel(path, date_format=date_format)
-
-        return cls.from_table(table, auth_control=auth_control, field_check=field_check)
 
     @classmethod
     def from_xml_raw(cls, root, *, auth_control=False):
