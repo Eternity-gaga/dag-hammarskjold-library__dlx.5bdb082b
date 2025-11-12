@@ -1119,27 +1119,43 @@ class Marc(object):
     #### utlities
 
     def zmerge(self, to_merge):
-            # sets any value from to_merge if the field doesn't exist in self
-            # does not overwrite any values
-        
-            for field in to_merge.fields:
+        """Merges fields from to_merge into current record, preserving existing fields.
+    
+        Unlike xmerge, zmerge only adds fields from to_merge that don't already exist
+        in the current record. Existing fields in the current record are preserved.
+    
+        Positional arguments
+        --------------------
+        to_merge : dlx.marc.Marc
+            The record to merge fields from
+    
+        Returns
+        -------
+        self
+        """
+        assert isinstance(to_merge, Marc)
+    
+        # Get all tags in current record
+        current_tags = set(self.get_tags())
+    
+        # For each field in to_merge
+        for field in to_merge.get_fields():
+            # If tag doesn't exist in current record, add the whole field
+            if field.tag not in current_tags:
+                self.fields.append(field)
+            # For datafields, check if subfields exist before adding
+            elif isinstance(field, Datafield):
+                # Get all subfield codes in current record for this tag
+                current_subs = set()
+                for f in self.get_fields(field.tag):
+                    current_subs.update(sub.code for sub in f.subfields)
             
-                if isinstance(field, Controlfield):
-                    val = self.get_value(field.tag)
-                    if val:
-                        for pos in range(len(val)):
-                            if val[pos] in [' ', '|']:
-                                val[pos] = field.value[pos]       
-                            self.set(field.tag, None, val)
-                    else:
-                    
-                        self.set(field.tag, None, field.value)
-                else:
-                    for sub in field.subfields:
-                        if not self.get_value(field.tag, sub.code):
-                            self.set(field.tag, sub.code, sub.value)
-        
-            return self
+                # Add any subfields that don't exist in current record
+                for sub in field.subfields:
+                    if sub.code not in current_subs:
+                        self.set(field.tag, sub.code, getattr(sub, 'xref', None) or sub.value)
+    
+        return self
             
     def xmerge(self, to_merge, overwrite=False):
         """Imports the fields from to_merge
