@@ -58,7 +58,7 @@ def build_logical_fields(args):
         if args.fields and field not in args.fields:
             continue
 
-        tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
+        tags += (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags()) + list(d.keys())
         names.append(field)
 
     names.append('_record_type')            
