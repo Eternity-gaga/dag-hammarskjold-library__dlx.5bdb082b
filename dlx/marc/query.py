@@ -522,9 +522,6 @@ class Query():
 
         return self
         
-    def __init__(self, *conditions):
-        self.record_type = None
-        self.conditions = conditions or []
 
     def add_condition(self, *conditions):
         self.conditions += conditions
