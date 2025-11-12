@@ -322,10 +322,10 @@ class Config():
     @staticmethod    
     def auth_heading_tags():
         r = []
-        
-        for tag, code in list(Config.bib_authority_controlled.items()) + list(Config.auth_authority_controlled.items()):
+    
+        for tag, code in list(Config.auth_authority_controlled.items()):
             r += [t for t in code.values()]
-        
+    
         return list(set(r))
 
     @staticmethod
