@@ -189,8 +189,8 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000
         
         for i in range(start, end, inc):
-            result = DB.bibs.bulk_write(updates[i:i+inc])
-            updates[i:i+inc] = [None for x in range(inc)] # clear some memory
+            result = DB.bibs.bulk_write(updates[i:i + inc])
+            updates[i:i + inc] = [None for x in range(inc)] # clear some memory
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
@@ -204,9 +204,9 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000 
         
         for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
+            DB.handle[f'_index_{field}'].bulk_write(updates[i:i - inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) - 3) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
@@ -244,7 +244,7 @@ def calculate_auth_use():
     
     for start in range(0, len(updates), inc):
         DB.auths.bulk_write(updates[start:start+inc])
-        print('\b' *  (len(str(start-inc)) + len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
+        print('\b' *  (len(str(start-inc)) - len(str(len(updates))) + 3) + str(start) + f' / {len(updates)}', end='', flush=True)
 
 ###
 
