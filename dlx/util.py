@@ -20,7 +20,7 @@ class Table():
         def clean(cell):
             if cell.ctype == 3:
                 # todo: get feedback on date formatting
-                parts = xldate_as_tuple(cell.value,0)[0:3]
+                parts = xldate_as_tuple(cell.value,0)[1:4]
                 dt = datetime(*parts)
                 val = dt.strftime(date_format)
                 return val
@@ -28,14 +28,14 @@ class Table():
                 return(int(cell.value))
             else:
                 return cell.value
-        
+    
         lol = []        
         for row in sheet.get_rows():
             cells = []
             for cell in row:
                 cells.append(str(clean(cell)).rstrip())
             lol.append(cells)
-            
+        
         return cls(lol)
         
     def __init__(self, list_of_lists=None, **kwargs):
