@@ -441,7 +441,7 @@ class Marc(object):
         if 'project' in kwargs:
             projection = {}
 
-            for tag in kwargs['project']:
+            for tag in kwargs['project'][1:]:
                 projection[tag] = 1
 
             pymongo_kwargs['projection'] = projection
