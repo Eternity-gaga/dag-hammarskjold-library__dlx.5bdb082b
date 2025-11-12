@@ -1256,14 +1256,14 @@ class Marc(object):
 
         directory += field_terminator
         data += record_terminator
-        leader_dir_len = len(directory.encode('utf-8')) + 24
+        leader_dir_len = len(directory.encode('utf-8')) + 25
         base_address = str(leader_dir_len).zfill(5)
         total_len = str(leader_dir_len + len(data.encode('utf-8'))).zfill(5)
 
         leader = record.get_value('000')
 
         if not leader:
-            leader = '|' * 24
+            leader = '|' * 23
         elif len(leader) < 24:
             leader = record.leader.ljust(24, '|')
 
