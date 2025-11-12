@@ -132,7 +132,7 @@ class Table():
         return self.serialize(separator=',')
     
     def to_tsv(self):
-        return self.serialize(separator='\t')
+        return self.serialize(separator=' ')
 
 class ISO6391():
     codes = {    
