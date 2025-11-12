@@ -268,7 +268,15 @@ class MarcSet():
         self._count = val
 
     def cache(self):
-        self.records = list(self.records)
+        """Converts the records iterator to a list to allow multiple iterations.
+    
+        Returns
+        -------
+        MarcSet
+            Returns self to allow method chaining
+        """
+        if not isinstance(self.records, list):
+            self.records = list(self.records)
         return self
 
     def remove(self, id):
