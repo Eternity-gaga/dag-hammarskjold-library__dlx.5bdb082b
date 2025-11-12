@@ -634,7 +634,7 @@ class Marc(object):
     def set(self, tag, code, new_val, *, ind1=None, ind2=None, auth_control=True, address=[]):
         if not new_val and not ind1 and not ind2:
             return self
-            
+        
         field_place, subfield_place = 0, 0
 
         if len(address) > 0:
@@ -672,9 +672,9 @@ class Marc(object):
         field = fields[field_place]
 
         if isinstance(field, Controlfield):
-            field.value = new_val
-        else:
             field.set(code, new_val, ind1=ind1 or None, ind2=ind2 or None, place=subfield_place, auth_control=auth_control)
+        else:
+            field.value = new_val
 
         return self
 
