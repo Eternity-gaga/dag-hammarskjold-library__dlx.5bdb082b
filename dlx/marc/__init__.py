@@ -1582,27 +1582,40 @@ class Auth(Marc):
 
     @classmethod
     def xlookup_multi(cls, tag, subfields, *, record_type):
-        '''Lookup by multiple subfields'''
+        """Lookup by multiple subfields
+    
+        Parameters
+        ----------
+        tag : str
+            The tag of the field to lookup
+        subfields : list
+            List of subfield objects (must have code and value attributes)
+        record_type : str
+            Either 'bib' or 'auth' to indicate the record type making the lookup
         
-        # pairs of code and value {'a': 'val1', 'b': 'val2'}
-        assert [isinstance(x, Subfield) for x in subfields]
-        auth_tag = Config.authority_source_tag(record_type, tag, subfields[0].code) # assume same source tag
-
+        Returns
+        -------
+        list
+            List of matching authority record IDs (xrefs)
+        """
+        if not subfields:
+            return []
+        
+        auth_tag = Config.authority_source_tag(record_type, tag, subfields[0].code)
         if auth_tag is None:
-            return
-
-        values = ''.join([x.value for x in subfields])
-        cached = Auth._xcache.get('__multi__', {}).get(values, {}).get(auth_tag, {})
+            return []
         
-        if cached:
-            return cached
-
-        query = Query(Condition(auth_tag, dict(zip([x.code for x in subfields], [x.value for x in subfields])), record_type='auth'))
+        # Build query conditions for each subfield
+        conditions = []
+        for sub in subfields:
+            conditions.append(Condition(auth_tag, {sub.code: sub.value}, record_type='auth'))
+        
+        # Combine conditions with AND logic
+        query = Query(*conditions)
+    
+        # Execute query and return matching auth IDs
         auths = AuthSet.from_query(query.compile(), projection={'_id': 1})
-        xrefs = [r.id for r in list(auths)]
-        Auth._xcache.setdefault('__multi__', {}).setdefault(values, {})[auth_tag] = xrefs
-
-        return xrefs
+        return [r.id for r in list(auths)]
 
     @classmethod
     def resolve_ambiguous(cls, *, tag: str, subfields: list, record_type: str) -> int:
