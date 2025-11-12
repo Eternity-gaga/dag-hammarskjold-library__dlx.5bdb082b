@@ -244,17 +244,26 @@ class File(object):
             
     @staticmethod
     def encode_fn(identifiers, languages, extension):
-        ids = [identifiers] if isinstance(identifiers, str) else identifiers
-        langs = [languages] if isinstance(languages, str) else languages
+        """Generate a standardized filename based on identifiers, languages, and extension.
+    
+        Args:
+            identifiers: List of Identifier objects
+            languages: List of ISO 639-1 language codes
+            extension: File extension (without dot)
         
-        for lang in langs:
-            assert ISO6391.codes[lang.lower()]
-        
-        return '{}-{}.{}'.format(
-            '&'.join([idx.translate(str.maketrans(' /[]*:;', '__^^!#%')) for idx in ids]),
-            '-'.join([x.upper() for x in langs]),
-            extension
-        )
+        Returns:
+            str: Generated filename in format: 
+                [sorted_identifiers]-[sorted_languages].[extension]
+        """
+        # Sort identifiers by type and value
+        sorted_ids = sorted(identifiers, key=lambda x: (x.type, x.value))
+        id_str = '_'.join(f"{id.type}_{id.value}" for id in sorted_ids)
+    
+        # Sort languages and join
+        lang_str = '_'.join(sorted(languages))
+    
+        # Combine with extension
+        return f"{id_str}-{lang_str}.{extension}"
             
     ###
     
