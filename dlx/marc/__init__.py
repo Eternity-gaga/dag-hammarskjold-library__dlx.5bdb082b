@@ -488,7 +488,7 @@ class Marc(object):
             warn('Collation not set. Using default collation set in config')
             kwargs['collation'] = Config.marc_index_default_collation
 
-        return next(cls.set_class.from_query(*args, **kwargs), None)
+        return next(cls.set_class.from_query(*args, **kwargs))
 
     @classmethod
     def count_documents(cls, *args, **kwargs):
