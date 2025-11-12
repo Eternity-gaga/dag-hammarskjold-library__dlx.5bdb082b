@@ -1211,19 +1211,42 @@ class Marc(object):
         return bson
 
     def to_dict(self):
-        d = {}
-        d['_id'] = self.id
-
-        for tag in filter(lambda x: x[0:2] == '00', self.get_tags()):
-            d[tag] = [f.value for f in self.get_fields(tag)]
-
-        for tag in filter(lambda x: x[0:2] != '00', self.get_tags()):
-            fields = list(filter(lambda x: x.get('subfields'), [f.to_dict() for f in self.get_fields(tag)]))
-            
-            if fields:
-                d[tag] = fields
-
-        return d
+        """Converts the MARC record to a dictionary representation.
+    
+        Returns
+        -------
+        dict
+            A dictionary with the record's fields, where control fields are stored
+            as tag-value pairs and data fields include indicators and subfields.
+        """
+        record_dict = {}
+    
+        # Add leader if exists
+        if hasattr(self, 'leader'):
+            record_dict['000'] = [self.leader]
+    
+        # Add control fields
+        for field in self.controlfields:
+            record_dict.setdefault(field.tag, []).append(field.value)
+    
+        # Add data fields
+        for field in self.datafields:
+            field_dict = field.to_dict()
+            record_dict.setdefault(field.tag, []).append(field_dict)
+    
+        # Add metadata if exists
+        if hasattr(self, 'id'):
+            record_dict['_id'] = self.id
+        if hasattr(self, 'created'):
+            record_dict['created'] = self.created
+        if hasattr(self, 'created_user'):
+            record_dict['created_user'] = self.created_user
+        if hasattr(self, 'updated'):
+            record_dict['updated'] = self.updated
+        if hasattr(self, 'user'):
+            record_dict['user'] = self.user
+    
+        return record_dict
 
     def to_json(self, to_indent=None):
         return json.dumps(self.to_dict(), indent=to_indent)
