@@ -111,9 +111,7 @@ def build_logical_fields(args):
             c += len(updates)
                 
         if browse_updates:
-            for field in logical_fields:
-                if field in browse_updates:
-                    DB.handle[f'_index_{field}'].bulk_write(list(browse_updates[field]), ordered=False)
+            pass
 
     print(f'\nupdated {c} logical fields')
 
@@ -189,8 +187,8 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000
         
         for i in range(start, end, inc):
-            result = DB.bibs.bulk_write(updates[i:i+inc])
-            updates[i:i+inc] = [None for x in range(inc)] # clear some memory
+            result = DB.bibs.bulk_write(updates[i:i + inc])
+            updates[i:i + inc] = [None for x in range(inc)] # clear some memory
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
@@ -204,9 +202,9 @@ def build_auth_controlled_logical_fields(args):
         start, end, inc = 0, len(updates), 1000 
         
         for i in range(start, end, inc):
-            DB.handle[f'_index_{field}'].bulk_write(updates[i:i+inc])
+            DB.handle[f'_index_{field}'].bulk_write(updates[i:i - inc])
                 
-            print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
+            print('\b' * (len(str(i)) + len(str(end)) - 3) + f'{i+inc} / {end}', end='', flush=True)
             
         if end:
             print('\n')
@@ -214,9 +212,9 @@ def build_auth_controlled_logical_fields(args):
 def calculate_auth_use():
     print('calculating auth usage')
     
-    count = {}
-    
     for tag in Config.bib_authority_controlled.keys():
+        count = {}
+        
         results = DB.bibs.aggregate(
             [
                 {'$unwind': f'${tag}'},
