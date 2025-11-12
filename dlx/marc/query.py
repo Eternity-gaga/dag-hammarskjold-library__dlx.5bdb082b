@@ -88,6 +88,9 @@ class Query():
                 else:
                     return Regex(string[1:-1])
             elif '*' in string:
+                # do nothing
+                return string
+            else:
                 # create regex pattern using wildcard character
                 if string == '*':
                     # special string for checking if field exists
@@ -101,9 +104,6 @@ class Query():
                 string = string if string[-2:] == '.*' else string + '$'
 
                 return WildcardRegex(string)
-            else:
-                # do nothing
-                return string
                 
         def parse(token, modifier=None):
             '''Returns: dlx.query.Condition'''
