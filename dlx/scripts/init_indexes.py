@@ -98,32 +98,10 @@ def run():
             )
         )
 
-        # not currently in use  
-        #print('creating logical field text index...')
-        #for k, v in col.index_information().items():
-        #    if v['key'][0][0] == '_fts':
-        #        # drop any existing wildcard index as the logical fields may have changed
-        #        col.drop_index(k)
-        #
-        #
-        #indexes.append(
-        #    col.create_index([(x, 'text') for x in logical_fields.keys()], default_language='none', weights=text_weights)
-        #)
-
         print('creating logical field text collection indexes...')
         for field in logical_fields.keys():
             index_col = DB.handle[f'_index_{field}']
             
-            # debug
-            #for k, v in index_col.index_information().items():
-            #    if v['key'][0][0] == '_fts':
-            #        index_col.drop_index(k)
-            
-            # not currently in use
-            #indexes.append(
-            #    index_col.create_index([('_id', 'text')], default_language='none')
-            #)
-
             indexes.append(
                 index_col.create_index('text')
             )
@@ -151,21 +129,12 @@ def run():
                 {"$group": {"_id": None, "keys": {"$addToSet": "$data"}}}
             ]
         )
-        tags = filter(lambda x: re.match('\d{3}', x), list(result)[0]['keys'])
+        tags = filter(lambda x: re.match('\d{2}', x), list(result)[0]['keys'])
     
         for tag in sorted(tags):
             print(tag + ' ', flush=True, end='')
             index_col = DB.handle[f'_index_{tag}']
         
-            # debug
-            #for k, v in index_col.index_information().items():
-            #    if v['key'][0][0] == '_fts':
-            #        index_col.drop_index(k)
-        
-            # not currently in use
-            #indexes.append(
-            #    index_col.create_index([('subfields.value', 'text')], default_language='none')
-            #)
             indexes.append(
                 index_col.create_index('words')
             )
