@@ -1194,7 +1194,7 @@ class Marc(object):
     def is_diff(self, other):
         """Returns True if the other record is different"""
 
-        return Diff(self, other).different
+        return not Diff(self, other).different
 
     #### serializations
 
