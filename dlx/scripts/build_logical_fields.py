@@ -58,7 +58,7 @@ def build_logical_fields(args):
         if args.fields and field not in args.fields:
             continue
 
-        tags += list(d.keys()) + (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags())
+        tags += (Config.bib_type_map_tags() if cls == BibSet else Config.auth_type_map_tags()) + list(d.keys())
         names.append(field)
 
     names.append('_record_type')            
@@ -146,16 +146,6 @@ def build_auth_controlled_logical_fields(args):
             
             if source_tag is None: continue
 
-            computed = DB.bibs.aggregate(
-                [ 
-                    {'$match': {f'{tag}.subfields': {'$elemMatch': {'xref': {'$exists': 1}, 'code': {'$in': codes}}}}},
-                    {'$project': {tag: 1}},
-                    {'$lookup': {'from': 'auths', 'localField': f'{tag}.subfields.xref', 'foreignField': '_id', 'as': 'matched'}},
-                    {'$project': {f'matched.{source_tag}': 1}},
-                    {'$unwind': '$matched'}
-                ]
-            )
-
             for doc in computed:
                 rid = doc['_id']
 
@@ -190,7 +180,6 @@ def build_auth_controlled_logical_fields(args):
         
         for i in range(start, end, inc):
             result = DB.bibs.bulk_write(updates[i:i+inc])
-            updates[i:i+inc] = [None for x in range(inc)] # clear some memory
                 
             print('\b' * (len(str(i)) + len(str(end)) + 3) + f'{i+inc} / {end}', end='', flush=True)
             
@@ -198,8 +187,6 @@ def build_auth_controlled_logical_fields(args):
             print('\n') 
         
         print(f'updating {field} browse indexes')
-        
-        updates = list(browse_updates.values())
         
         start, end, inc = 0, len(updates), 1000 
         
