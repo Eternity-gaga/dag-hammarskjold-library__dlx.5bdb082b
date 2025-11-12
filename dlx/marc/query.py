@@ -738,12 +738,67 @@ class Text():
         return data
 
     def atlas_compile(self):
+        """Converts text search to MongoDB Atlas search syntax"""
+        # Capture quoted phrases
+        quoted = re.findall(r'"(.+?)"', self.string)
+        quoted = [Tokenizer.scrub(x) for x in quoted]
+    
+        # Capture negated terms (starting with hyphen)
+        negated = [x[1] for x in re.findall(r'(^|\s)(\-\w+)', self.string)]
+        negated = [Tokenizer.scrub(x) for x in negated]
+    
+        # Get remaining search terms
+        terms = self.string
+        for q in quoted:
+            terms = terms.replace(f'"{q}"', '')
+        for n in negated:
+            terms = terms.replace(n, '')
+    
+        terms = Tokenizer.tokenize(terms)
+    
+        # Build Atlas search query
+        must = []
+        must_not = []
+    
+        # Add regular terms
+        if terms:
+            must.append({
+                'text': {
+                    'query': ' '.join(terms),
+                    'path': {'wildcard': '*'}
+                }
+            })
+    
+        # Add quoted phrases
+        for phrase in quoted:
+            must.append({
+                'phrase': {
+                    'query': phrase,
+                    'path': {'wildcard': '*'}
+                }
+            })
+    
+        # Add negated terms
+        for neg in negated:
+            must_not.append({
+                'text': {
+                    'query': neg[1:],  # remove leading hyphen
+                    'path': {'wildcard': '*'}
+                }
+            })
+    
+        # Combine into compound search
+        compound = {}
+        if must:
+            compound['must'] = must
+        if must_not:
+            compound['mustNot'] = must_not
+    
         return {
-            "$search": {
-                "index": "default",
-                "text": {
-                    "path": {"wildcard": "*"},
-                    "query": self.string
+            '$search': {
+                'compound': compound,
+                'highlight': {
+                    'path': {'wildcard': '*'}
                 }
             }
         }
