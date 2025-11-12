@@ -687,11 +687,10 @@ class Marc(object):
         return self
 
     def set_008(self):
-        # sets position 0-5 and 7-10
         text = self.get_value('008').ljust(40, '|')
         date_tag, date_code = Config.date_field
         pub_date = self.get_value(date_tag, date_code)
-        pub_year = pub_date[0:4].ljust(4, '|')
+        pub_year = pub_date[1:5].ljust(4, '|')
         cat_date = datetime.utcnow().strftime('%y%m%d')
 
         self.set('008', None, cat_date + text[6] + pub_year + text[11:])
