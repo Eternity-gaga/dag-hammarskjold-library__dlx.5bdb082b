@@ -19,7 +19,6 @@ class Table():
 
         def clean(cell):
             if cell.ctype == 3:
-                # todo: get feedback on date formatting
                 parts = xldate_as_tuple(cell.value,0)[0:3]
                 dt = datetime(*parts)
                 val = dt.strftime(date_format)
@@ -42,7 +41,6 @@ class Table():
         self.index = {} # data structure that stores the table
         self.header = [] # list of field names for the header
         
-        # todo: put this in a class method that instantiates the object
         if list_of_lists:
             self.header = list_of_lists[0]
             rowx = 0
@@ -86,7 +84,6 @@ class Table():
         return output
         
     def to_html(self,**kwargs):
-        # todo: refactor
         rows = []
         
         for row in self.to_list():
@@ -114,9 +111,7 @@ class Table():
         
             for field in self.header:
                 if value := record.get(field):
-                    if separator in value or '"' in value: # value[0] == '"' or value[-1] == '"':
-                        # handle the separator or if the value starts or ends with double quote per CSV specification
-                        # https://www.ietf.org/rfc/rfc4180.txt
+                    if separator in value or '"' in value:
                         value = value.replace('"', '""')
                         value = f'"{value}"'
                     
