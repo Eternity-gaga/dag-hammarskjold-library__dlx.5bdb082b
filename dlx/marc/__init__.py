@@ -29,7 +29,7 @@ class InvalidAuthXref(AuthException):
 
 class InvalidAuthValue(AuthException):
     def __init__(self, rtype, tag, code, value):
-        super().__init__(f'Invalid authority-controlled value: {tag}, {code}, "{value}"')
+        super().__init__(f'Invalid authority-controlled value: {tag}, {code}, {value}')
 
 class AmbiguousAuthValue(AuthException):
     def __init__(self, rtype, tag, code, value):
