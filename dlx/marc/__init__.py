@@ -2232,12 +2232,11 @@ class Linked(Subfield):
 # deprecated
 
 class Matcher(Condition):
-    # for backwards compatibility
 
     def __init__(self, *args, **kwargs):
+        """TODO: Implement this function"""
+        warn('dlx.marc.Matcher is deprecated. Use dlx.marc.query.Condition instead')
         super().__init__(*args, **kwargs)
-
-        warn('dlx.marc.Matcher is deprecated. Use dlx.marc.Condition instead')
 
 class OrMatch(Or):
     # for backwards compatibility
