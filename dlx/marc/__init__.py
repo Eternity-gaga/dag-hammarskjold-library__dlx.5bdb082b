@@ -619,8 +619,6 @@ class Marc(object):
         subs = []
 
         for field in fields:
-            if isinstance(field, Controlfield):
-                return
 
             subs += list(filter(lambda x: x.code in codes, field.subfields))
 
