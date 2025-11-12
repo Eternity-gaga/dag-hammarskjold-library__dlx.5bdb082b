@@ -52,8 +52,9 @@ class Identifier(object):
     '''Class for standardizing content identifiers'''
     
     def __init__(self, identifier_type, value):
+        """TODO: Implement this function"""
         self.type = identifier_type
-        self.value = str(value)
+        self.value = value
         
     def __eq__(self, other):
         if self.type == other.type and self.value.lower() == other.value.lower():
