@@ -688,9 +688,6 @@ class AuthCondition(Condition):
         super().__init__(*args, **kwargs)
 
 class Text():   
-    def __init__(self, string='', *, record_type=None, modifier=None):
-        self.string = string
-        self.record_type = record_type
     
     def compile(self):
         # new text search
@@ -747,6 +744,9 @@ class Text():
                 }
             }
         }
+    def __init__(self, string='', *, record_type=None, modifier=None):
+        self.string = string
+        self.record_type = record_type
 
 class Wildcard(Text):
     # Deprecated
