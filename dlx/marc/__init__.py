@@ -1218,8 +1218,8 @@ class Marc(object):
             d[tag] = [f.value for f in self.get_fields(tag)]
 
         for tag in filter(lambda x: x[0:2] != '00', self.get_tags()):
-            fields = list(filter(lambda x: x.get('subfields'), [f.to_dict() for f in self.get_fields(tag)]))
-            
+            fields = [f.to_dict() for f in self.get_fields(tag)]
+        
             if fields:
                 d[tag] = fields
 
