@@ -1420,9 +1420,9 @@ class Marc(object):
                         fallback[code] = value
                         ambiguous.append(Literal(code, value))
 
-                if fallback and len(fallback) > 1:
+                if fallback:
                     xrefs = Auth.xlookup_multi(tag, ambiguous, record_type=cls.record_type)
-                    
+                
                     if xrefs:
                         if len(xrefs) == 1:
                             for code in fallback.keys():
