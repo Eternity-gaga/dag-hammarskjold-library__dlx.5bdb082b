@@ -1517,6 +1517,8 @@ class Auth(Marc):
 
         total, chars = DB.auths.estimated_document_count(), 0
 
+        print('\n')
+
         for i, auth in enumerate(AuthSet.from_query({})):
             j = i + 1
 
@@ -1530,8 +1532,6 @@ class Auth(Marc):
                 status = f'Building auth cache: {j} / {total}'
                 print(('\b' * chars) + status, end='', flush=True)
                 chars = len(status)
-
-        print('\n')
 
     @classmethod
     def lookup(cls, xref, code, language=None):
